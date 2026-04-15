@@ -1,0 +1,9 @@
+.headerContainer {
+  width: 100vw;
+  height: 3em;
+  background-color: var(--color-primary-2);
+  grid-column: 1 / -1; /* Spans from the first to the last column line */
+  grid-row: 1 / 2;
+  border-bottom: 1px solid var(--color-secondary-1);
+  color: var(--text-color-primary);
+}

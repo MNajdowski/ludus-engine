@@ -1,0 +1,9 @@
+.buttonContainer {
+    border-radius: 0.3em;
+    color: var(--text-color-primary);
+    padding: 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
