@@ -36,6 +36,8 @@ const ResizeHandle: React.FC<ResizeHandleProps> = ({
   return (
     <div
       onPointerDown={handlePointerDown}
+      onTouchStart={() => setIsResizing(true)}
+      onTouchEnd={() => setIsResizing(false)}
       onPointerEnter={(e) => e.pointerType !== "touch" && setIsHovered(true)}
       onPointerLeave={() => setIsHovered(false)}
       className={`${styles.resizeHandle} ${isResizing ? styles.resizing : ""} ${
@@ -65,7 +67,7 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 5,
+        distance: 8,
       },
     })
   );
@@ -190,7 +192,10 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
     const DISTANCE_THRESHOLD = 30;
 
     const handleProximity = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (e.pointerType === "touch") {
+        setShowToggle(true);
+        return;
+      }
 
       cancelAnimationFrame(animationFrameId);
       animationFrameId = requestAnimationFrame(() => {
@@ -258,7 +263,7 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
 
         <div
           className={`${styles.toggleContainer} ${showToggle ? styles.toggleVisible : styles.toggleHidden}`}
-          style={{ left: controller.isOpen ? `${width + 12}px` : "20px" }}
+          style={{ left: controller.isOpen ? `${width + 17}px` : "25px" }}
         >
           <Button
             onClick={controller.handleToggle}

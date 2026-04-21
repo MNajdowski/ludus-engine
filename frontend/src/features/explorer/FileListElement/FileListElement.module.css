@@ -9,6 +9,7 @@
     border-radius: var(--radius-sm);
     margin: 0 var(--space-2);
     min-width: 0;
+    touch-action: none;
 }
 
 .fileItem:hover {

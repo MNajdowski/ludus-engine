@@ -8,6 +8,7 @@ import { useCreateFile, useCreateFolder, useUpdateFolder, useDeleteFolder } from
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import Input from "../../ui/Input/Input";
 import useUIStore from "../../../store/useUI";
+import { useLongPress } from "../../../hooks/useLongPress";
 
 interface FolderListElementProps {
   folder: FolderModel;
@@ -31,6 +32,18 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   const { remove: removeFolder } = useDeleteFolder();
   const { showConfirm } = useUIStore();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const onLongPress = (e: any) => {
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    openContextMenu(x, y, contextMenuOptions);
+  };
+
+  const handleItemClick = () => {
+    setIsOpen(!isOpen);
+  };
+
+  const longPressProps = useLongPress(onLongPress, handleItemClick);
 
   const { 
     attributes, 
@@ -154,11 +167,10 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   }, [folder.id, activeTab, files, folders]);
 
   return (
-    <div onContextMenu={handleContextMenu} ref={setDraggableRef} style={dndStyle} {...listeners} {...attributes}>
+    <div onContextMenu={handleContextMenu} ref={setDraggableRef} style={dndStyle} {...listeners} {...attributes} {...longPressProps}>
       <div 
         ref={setDroppableRef}
         className={`${styles.folderItem} ${isOver ? styles.dragOver : ""} ${isPathToActive ? styles.activePath : ""}`} 
-        onClick={handleToggle}
         style={{ paddingLeft: `${level * 12 + 4}px` }}
       >
         <div className={styles.chevron}>

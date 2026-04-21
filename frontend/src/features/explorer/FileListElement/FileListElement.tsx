@@ -8,6 +8,7 @@ import { useDraggable } from "@dnd-kit/core";
 import Input from "../../ui/Input/Input";
 import IconButton from "../../ui/IconButton/IconButton";
 import useUIStore from "../../../store/useUI";
+import { useLongPress } from "../../../hooks/useLongPress";
 
 interface FileListElementProps {
   file: File;
@@ -27,6 +28,20 @@ const FileListElement: React.FC<FileListElementProps> = ({
   const { remove: removeFile } = useDeleteFile();
   const { showConfirm } = useUIStore();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const onLongPress = (e: any) => {
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    openContextMenu(x, y, contextMenuOptions);
+  };
+
+  const handleItemClick = () => {
+    if (!isEditing) {
+      openTab({ id: file.id, name: file.name, entity_ref: file });
+    }
+  };
+
+  const longPressProps = useLongPress(onLongPress, handleItemClick);
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `file-${file.id}`,
@@ -113,11 +128,11 @@ const FileListElement: React.FC<FileListElementProps> = ({
       style={dndStyle} 
       {...listeners} 
       {...attributes}
+      {...longPressProps}
     >
       <div
         className={`${styles.fileItem} ${isActive ? styles.activeFile : ""}`}
         style={{ paddingLeft: `${level * 12 + 12}px` }}
-        onClick={() => !isEditing && openTab({ id: file.id, name: file.name, entity_ref: file })}
       >
         {getIcon()}
         {isEditing ? (
