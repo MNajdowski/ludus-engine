@@ -4,34 +4,122 @@ import { File, Folder, Project, Tab } from "../models";
 interface ProjectStore {
   folders: Folder[];
   files: File[];
-  project: Project;
+  project: Project | null;
+  newlyCreatedId: string | null;
 
   openTabs: Tab[];
   activeTab: Tab | undefined;
   previousTab: Tab | undefined;
 
+  contextMenu: {
+    isOpen: boolean;
+    x: number;
+    y: number;
+    options: { label: string; action: () => void }[];
+  };
+
+  setFolders: (folders: Folder[]) => void;
+  setFiles: (files: File[]) => void;
+  setProject: (project: Project) => void;
+  setNewlyCreatedId: (id: string | null) => void;
+  addFolder: (folder: Folder) => void;
+  addFile: (file: File) => void;
+  updateFolder: (folder: Folder) => void;
+  updateFile: (file: File) => void;
+  deleteFolder: (folderId: string) => void;
+  deleteFile: (fileId: string) => void;
   createFolder: (newFolder: Folder) => void;
   openTab: (tab: Tab) => void;
   closeTab: (tabId: string) => void;
+  openContextMenu: (x: number, y: number, options: { label: string; action: () => void }[]) => void;
+  closeContextMenu: () => void;
 }
 
 const initialState = {
-  folders: [{ id: "1", root_folder: true, name: "folder1", parent_id: null }],
-  files: [
-    { id: "1", name: "file1", type: "dashboard", folder_id: "1" },
-    { id: "2", name: "file2", type: "card_template", folder_id: "1" },
-    { id: "3", name: "file3", type: "card_set", folder_id: "1" },
-    { id: "4", name: "file4", type: "notes", folder_id: "1" },
-  ],
-  project: { id: "1", name: "project1", root_folder_id: "1" },
+  folders: [],
+  files: [],
+  project: null,
+  newlyCreatedId: null,
 
   openTabs: [],
   activeTab: undefined,
   previousTab: undefined,
+
+  contextMenu: {
+    isOpen: false,
+    x: 0,
+    y: 0,
+    options: [],
+  },
 };
 
 const useProjectStore = create<ProjectStore>()((set, get) => ({
   ...initialState,
+
+  setFolders: (folders) => set({ folders }),
+  setFiles: (files) => set({ files }),
+  setProject: (project) => set({ project }),
+  setNewlyCreatedId: (id) => set({ newlyCreatedId: id }),
+
+  openContextMenu: (x, y, options) => set({ contextMenu: { isOpen: true, x, y, options } }),
+  closeContextMenu: () => set({ contextMenu: { ...get().contextMenu, isOpen: false } }),
+
+  addFolder: (folder) =>
+    set((state) => ({ folders: [...state.folders, folder] })),
+
+  addFile: (file) =>
+    set((state) => ({ files: [...state.files, file] })),
+
+  updateFolder: (updatedFolder) =>
+    set((state) => ({
+      folders: state.folders.map((f) =>
+        f.id === updatedFolder.id ? updatedFolder : f
+      ),
+    })),
+
+  updateFile: (updatedFile) =>
+    set((state) => ({
+      files: state.files.map((f) =>
+        f.id === updatedFile.id ? updatedFile : f
+      ),
+      // Also update name in tabs if open
+      openTabs: state.openTabs.map((t) =>
+        t.id === updatedFile.id ? { ...t, name: updatedFile.name } : t
+      ),
+      activeTab:
+        state.activeTab?.id === updatedFile.id
+          ? { ...state.activeTab, name: updatedFile.name }
+          : state.activeTab,
+    })),
+
+  deleteFile: (fileId) => {
+    // We need to close the tab first to handle state selection logic in closeTab
+    get().closeTab(fileId);
+    set((state) => ({
+      files: state.files.filter((f) => f.id !== fileId),
+    }));
+  },
+
+  deleteFolder: (folderId) => {
+    set((state) => {
+      // Find all nested content to clean up
+      const getAllChildFolderIds = (id: string): string[] => {
+        const direct = state.folders.filter((f) => f.parent_id === id).map((f) => f.id);
+        return [id, ...direct.flatMap((d) => getAllChildFolderIds(d))];
+      };
+
+      const folderIdsToRemove = getAllChildFolderIds(folderId);
+
+      // Close tabs for all files in these folders
+      const filesToRemove = state.files.filter((f) => folderIdsToRemove.includes(f.folder_id));
+      filesToRemove.forEach((f) => get().closeTab(f.id));
+
+      return {
+        folders: state.folders.filter((f) => !folderIdsToRemove.includes(f.id)),
+        files: state.files.filter((f) => !folderIdsToRemove.includes(f.folder_id)),
+      };
+    });
+  },
 
   createFolder: (newFolder: Folder) =>
     set((state) => ({ folders: [...state.folders, newFolder] })),
@@ -43,7 +131,9 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
 
       // Check if it's already open in the background
       const isAlreadyOpen = state.openTabs.some((t) => t.id === newTab.id);
-      const updatedTabs = isAlreadyOpen ? state.openTabs : [...state.openTabs, newTab];
+      const updatedTabs = isAlreadyOpen
+        ? state.openTabs
+        : [...state.openTabs, newTab];
 
       return {
         previousTab: state.activeTab,
@@ -62,15 +152,20 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
 
       if (isClosingActive) {
         // Check if previous tab exists and is still open
-        const isPrevTabOpen = state.previousTab && updatedTabs.some((t) => t.id === state.previousTab?.id);
+        const isPrevTabOpen =
+          state.previousTab &&
+          updatedTabs.some((t) => t.id === state.previousTab?.id);
 
         if (isPrevTabOpen) {
           nextActiveTab = state.previousTab;
         } else {
           // Fallback: grab the last available open tab, or undefined if empty
-          nextActiveTab = updatedTabs.length > 0 ? updatedTabs[updatedTabs.length - 1] : undefined;
+          nextActiveTab =
+            updatedTabs.length > 0
+              ? updatedTabs[updatedTabs.length - 1]
+              : undefined;
         }
-        
+
         nextPreviousTab = undefined;
       } else if (state.previousTab?.id === tabId) {
         nextPreviousTab = undefined;

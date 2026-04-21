@@ -1,15 +1,7 @@
-// const MAIN_TABS = [
-//   { id: "dashboard", name: "Tech Tree (Graph)" },
-//   { id: "editor", name: "Card Template Editor" }
-// ];
-
-import ProjectLayout from "./components/ProjectLayout/ProjectLayout";
+import ProjectLayout from "./features/layout/ProjectLayout/ProjectLayout";
 
 const App = () => {
-  return <ProjectLayout>
-    <p>ok</p>
-
-  </ProjectLayout>;
+  return <ProjectLayout />;
 };
 
 export default App;

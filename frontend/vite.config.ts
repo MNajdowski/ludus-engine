@@ -6,6 +6,9 @@ export default defineConfig({
   server: {
     host: true,
     allowedHosts: ["rpi", "rpi.tail4b460b.ts.net"],
+    watch: {
+      usePolling: true,
+    },
   },
   plugins: [react()],
 });

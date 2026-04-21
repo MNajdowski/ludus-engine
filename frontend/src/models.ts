@@ -1,25 +1,29 @@
-export type Folder = {
-  id: string;
-  root_folder: boolean;
-  name: string;
-  parent_id: string | null;
-};
+import { ResourceType, Point } from "./types";
 
-export type File = {
+export interface OpenableResource {
   id: string;
   name: string;
-  type: string;
-  folder_id: string;
-};
+  resource_type: ResourceType;
+}
 
-export type Project = {
+export interface Project {
   id: string;
   name: string;
   root_folder_id: string;
-};
+}
 
-export type Tab = {
+export interface Folder {
   id: string;
   name: string;
-  type: string; // e.g., 'file', 'settings', 'profile'
-};
+  parent_id: string | null;
+}
+
+export interface File extends OpenableResource {
+  folder_id: string;
+}
+
+export interface Tab {
+  id: string;
+  name: string;
+  entity_ref: OpenableResource;
+}

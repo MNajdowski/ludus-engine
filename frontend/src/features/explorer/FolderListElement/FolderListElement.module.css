@@ -1,0 +1,42 @@
+.folderItem {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.1s ease;
+    border-radius: var(--radius-sm);
+    margin: 0 var(--space-2);
+}
+
+.folderItem:hover {
+    background-color: var(--neutral-800);
+}
+
+.chevron {
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    width: 14px;
+}
+
+.icon {
+    color: var(--accent);
+    min-width: 14px;
+}
+
+.folderName {
+    font-size: var(--text-sm);
+    color: var(--text-main);
+    font-weight: 500;
+}
+
+.dragOver {
+    background-color: rgba(16, 185, 129, 0.1);
+}
+
+.children {
+    display: flex;
+    flex-direction: column;
+}
