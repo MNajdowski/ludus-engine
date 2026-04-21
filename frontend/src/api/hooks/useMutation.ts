@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiFetch } from "../client";
+import { apiFetch, BASE_URL } from "../client";
 
 export const usePost = <T, R = T>(baseUrl: string) => {
   const [loading, setLoading] = useState(false);
@@ -47,6 +47,39 @@ export const useDelete = (baseUrl: string) => {
   };
 
   return { remove, loading, error };
+};
+
+export const useUpload = (url: string) => {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const upload = async (file: File): Promise<{ url: string } | null> => {
+        setLoading(true);
+        setError(null);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch(`${BASE_URL}${url}`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || 'Upload failed');
+            }
+
+            return await response.json();
+        } catch (err: any) {
+            setError(err.message);
+            return null;
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return { upload, loading, error };
 };
 
 export const usePatch = <T, R = T>(url: string) => {

@@ -7,6 +7,7 @@ import { useUpdateFile, useDeleteFile } from "../../../api/hooks/domain";
 import { useDraggable } from "@dnd-kit/core";
 import Input from "../../ui/Input/Input";
 import IconButton from "../../ui/IconButton/IconButton";
+import useUIStore from "../../../store/useUI";
 
 interface FileListElementProps {
   file: File;
@@ -24,6 +25,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
   const [tempName, setTempName] = useState(file.name);
   const { patch: patchFile } = useUpdateFile();
   const { remove: removeFile } = useDeleteFile();
+  const { showConfirm } = useUIStore();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -69,13 +71,19 @@ const FileListElement: React.FC<FileListElementProps> = ({
     openContextMenu(e.clientX, e.clientY, contextMenuOptions);
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Are you sure you want to delete "${file.name}"?`)) {
-      const success = await removeFile(file.id);
-      if (success) {
-        deleteFile(file.id);
-      }
-    }
+  const handleDelete = () => {
+    showConfirm(
+      "Delete File",
+      `Are you sure you want to delete "${file.name}"?`,
+      async () => {
+        const success = await removeFile(file.id);
+        if (success) {
+          deleteFile(file.id);
+        }
+      },
+      "danger",
+      "Delete"
+    );
   };
 
   const contextMenuOptions = [

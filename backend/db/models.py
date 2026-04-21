@@ -21,6 +21,7 @@ class Point(SQLModel):
 class Project(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     name: str
+    thumbnail_url: Optional[str] = None
     root_folder_id: uuid.UUID = Field(
         sa_column=Column(UUID, ForeignKey("folder.id", ondelete="CASCADE"), nullable=False)
     )
@@ -29,9 +30,11 @@ class Project(SQLModel, table=True):
 
 class ProjectCreate(SQLModel):
     name: str
+    thumbnail_url: Optional[str] = None
 
 class ProjectUpdate(SQLModel):
     name: Optional[str] = None
+    thumbnail_url: Optional[str] = None
 
 # --- Folder Models ---
 

@@ -1,3 +1,5 @@
+import useUIStore from "../store/useUI";
+
 const getBaseUrl = () => {
   if (typeof window !== "undefined") {
     // Dynamically point to the same host as the frontend, but port 8000
@@ -6,7 +8,7 @@ const getBaseUrl = () => {
   return "http://localhost:8000";
 };
 
-const BASE_URL = getBaseUrl();
+export const BASE_URL = getBaseUrl();
 
 export const apiFetch = async <T>(
   endpoint: string,
@@ -24,19 +26,21 @@ export const apiFetch = async <T>(
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       const msg = errorData.detail || "Something went wrong";
-      // Temporary alert for mobile debugging
-      if (typeof window !== "undefined" && !response.ok) {
-         console.error("API Error:", msg);
-      }
+      
+      useUIStore.getState().setError("API Error", msg);
+      
       throw new Error(msg);
     }
 
     return response.json();
   } catch (err: any) {
-    // If the network call itself fails (e.g. host unreachable)
-    if (typeof window !== "undefined") {
-      alert(`Network Error: ${err.message} \nTarget: ${BASE_URL}${endpoint}`);
+    const errorMsg = err.message || "Could not connect to the server.";
+    
+    // Only set if not already set by the response.ok block
+    if (!useUIStore.getState().error) {
+        useUIStore.getState().setError("Network Error", errorMsg);
     }
+    
     throw err;
   }
 };

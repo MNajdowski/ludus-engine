@@ -33,3 +33,9 @@ def update_project(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
+
+@router.delete("/{project_id}")
+def delete_project(project_id: uuid.UUID, session: Session = Depends(get_session)):
+    if not ProjectService.delete_project(session, project_id):
+        raise HTTPException(status_code=404, detail="Project not found")
+    return {"message": "Project deleted successfully"}

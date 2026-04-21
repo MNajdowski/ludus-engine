@@ -33,6 +33,7 @@ interface ProjectStore {
   closeTab: (tabId: string) => void;
   openContextMenu: (x: number, y: number, options: { label: string; action: () => void }[]) => void;
   closeContextMenu: () => void;
+  resetStore: () => void;
 }
 
 const initialState = {
@@ -63,6 +64,7 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
 
   openContextMenu: (x, y, options) => set({ contextMenu: { isOpen: true, x, y, options } }),
   closeContextMenu: () => set({ contextMenu: { ...get().contextMenu, isOpen: false } }),
+  resetStore: () => set(initialState),
 
   addFolder: (folder) =>
     set((state) => ({ folders: [...state.folders, folder] })),

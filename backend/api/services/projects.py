@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 from typing import List, Optional
 from sqlmodel import Session, select
 from db.models import Project, ProjectCreate, ProjectUpdate, Folder
@@ -15,6 +16,7 @@ class ProjectService:
         # Create the project linked to that root folder
         new_project = Project(
             name=project_data.name,
+            thumbnail_url=project_data.thumbnail_url,
             root_folder_id=root_folder.id
         )
         
@@ -47,3 +49,25 @@ class ProjectService:
         session.commit()
         session.refresh(db_project)
         return db_project
+
+    @staticmethod
+    def delete_project(session: Session, project_id: uuid.UUID) -> bool:
+        project = session.get(Project, project_id)
+        if not project:
+            return False
+        
+        # Cleanup the thumbnail file if it exists
+        if project.thumbnail_url:
+            try:
+                # thumbnail_url is stored as "/uploads/filename.ext"
+                file_path = Path(project.thumbnail_url.lstrip("/"))
+                if file_path.exists():
+                    file_path.unlink()
+            except Exception as e:
+                # Log error but don't stop the project deletion
+                print(f"Failed to delete thumbnail file {project.thumbnail_url}: {e}")
+
+        # Delete from DB (root_folder and its children will be deleted via CASCADE)
+        session.delete(project)
+        session.commit()
+        return True

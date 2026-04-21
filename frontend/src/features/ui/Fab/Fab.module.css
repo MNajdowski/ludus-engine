@@ -1,0 +1,46 @@
+.fab {
+    position: fixed;
+    bottom: var(--space-8);
+    right: var(--space-8);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    color: var(--text-inverse);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: var(--z-header);
+    border: none;
+    outline: none;
+}
+
+.fab:hover {
+    background-color: var(--accent-hover);
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.23);
+}
+
+.fab:active {
+    transform: scale(0.95);
+}
+
+/* Positions */
+.topRight {
+    top: var(--space-8);
+    right: var(--space-8);
+    bottom: auto;
+}
+
+.bottomRight {
+    bottom: var(--space-8);
+    right: var(--space-8);
+}
+
+.bottomLeft {
+    bottom: var(--space-8);
+    left: var(--space-8);
+}

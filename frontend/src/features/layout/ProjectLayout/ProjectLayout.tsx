@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import Footer from "../Footer/Footer";
 import Header from "../Header/Header";
 import Sidebar from "../../explorer/Sidebar";
@@ -10,7 +11,7 @@ import FileListElement from "../../explorer/FileListElement/FileListElement";
 import FolderListElement from "../../explorer/FolderListElement/FolderListElement";
 import TabContent from "../../tabs/TabContent";
 import { OpenableResource } from "../../../models";
-import { useFiles, useFolders, useProjects } from "../../../api/hooks/domain";
+import { useFiles, useFolders, useProject } from "../../../api/hooks/domain";
 import ContextMenu from "../../ui/ContextMenu/ContextMenu";
 
 
@@ -21,10 +22,11 @@ const settings: OpenableResource = {
 };
 
 const ProjectLayout = () => {
+  const { projectId } = useParams<{ projectId: string }>();
   const sidebarController = useOpenController(true);
 
   // Pull data from backend
-  const { data: projectsData } = useProjects();
+  const { data: projectData } = useProject(projectId!);
   const { data: filesData } = useFiles();
   const { data: foldersData } = useFolders();
   
@@ -40,8 +42,14 @@ const ProjectLayout = () => {
     setProject, 
     newlyCreatedId,
     contextMenu,
-    closeContextMenu
+    closeContextMenu,
+    resetStore
   } = useProjectStore();
+
+  // Reset store on unmount or project change
+  useEffect(() => {
+    return () => resetStore();
+  }, [projectId, resetStore]);
 
   useEffect(() => {
     const handleGlobalClick = () => {
@@ -56,10 +64,10 @@ const ProjectLayout = () => {
   }, [contextMenu.isOpen, closeContextMenu]);
 
   useEffect(() => {
-    if (projectsData && projectsData.length > 0) {
-      setProject(projectsData[0]);
+    if (projectData) {
+      setProject(projectData);
     }
-  }, [projectsData, setProject]);
+  }, [projectData, setProject]);
 
   useEffect(() => {
     if (filesData) setFiles(filesData);
@@ -72,6 +80,8 @@ const ProjectLayout = () => {
   // Direct children of the root folder
   const rootSubFolders = folders.filter(f => f.parent_id === project?.root_folder_id);
   const rootFiles = files.filter(f => f.folder_id === project?.root_folder_id);
+
+  if (!project) return <div>Loading project...</div>;
 
   return (
     <div className={styles.layoutContainer}>

@@ -7,6 +7,7 @@ import FileListElement from "../FileListElement/FileListElement";
 import { useCreateFile, useCreateFolder, useUpdateFolder, useDeleteFolder } from "../../../api/hooks/domain";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import Input from "../../ui/Input/Input";
+import useUIStore from "../../../store/useUI";
 
 interface FolderListElementProps {
   folder: FolderModel;
@@ -28,6 +29,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   const { post: createFolder } = useCreateFolder();
   const { patch: patchFolder } = useUpdateFolder();
   const { remove: removeFolder } = useDeleteFolder();
+  const { showConfirm } = useUIStore();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { 
@@ -110,13 +112,19 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
     }
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Are you sure you want to delete "${folder.name}" and all its content?`)) {
-      const success = await removeFolder(folder.id);
-      if (success) {
-        deleteFolder(folder.id);
-      }
-    }
+  const handleDelete = () => {
+    showConfirm(
+      "Delete Folder",
+      `Are you sure you want to delete "${folder.name}" and all its content? This action cannot be undone.`,
+      async () => {
+        const success = await removeFolder(folder.id);
+        if (success) {
+          deleteFolder(folder.id);
+        }
+      },
+      "danger",
+      "Delete"
+    );
   };
 
   const contextMenuOptions = [

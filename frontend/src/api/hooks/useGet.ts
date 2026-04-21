@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../client";
 
-interface UseGetResult<T> {
+export interface UseGetResult<T> {
   data: T | null;
   loading: boolean;
   error: string | null;

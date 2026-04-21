@@ -1,4 +1,4 @@
-import { ResourceType, Point } from "./types";
+import { ResourceType } from "./types";
 
 export interface OpenableResource {
   id: string;
@@ -9,6 +9,7 @@ export interface OpenableResource {
 export interface Project {
   id: string;
   name: string;
+  thumbnail_url: string | null;
   root_folder_id: string;
 }
 
