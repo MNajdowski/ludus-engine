@@ -8,10 +8,35 @@
     transition: background-color 0.1s ease;
     border-radius: var(--radius-sm);
     margin: 0 var(--space-2);
+    min-width: 0;
 }
 
 .fileItem:hover {
     background-color: var(--neutral-800);
+}
+
+.activeFile {
+    background-color: var(--neutral-800);
+    position: relative;
+}
+
+.activeFile::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--accent);
+}
+
+.activeFile .fileName {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.activeFile .icon {
+    color: var(--accent);
 }
 
 .icon {

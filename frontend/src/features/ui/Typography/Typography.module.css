@@ -1,0 +1,41 @@
+.heading {
+    color: var(--text-main);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.h1 { font-size: 40px; letter-spacing: -0.04em; }
+.h2 { font-size: 32px; letter-spacing: -0.02em; }
+.h3 { font-size: 24px; letter-spacing: -0.01em; }
+.h4 { font-size: var(--text-lg); }
+
+.text {
+    color: var(--text-main);
+    line-height: 1.6;
+}
+
+.muted { color: var(--text-muted); }
+.inverse { color: var(--text-inverse); }
+.accent { color: var(--accent); }
+.danger { color: var(--danger); }
+
+.xs { font-size: var(--text-xs); }
+.sm { font-size: var(--text-sm); }
+.base { font-size: var(--text-base); }
+.lg { font-size: var(--text-lg); }
+
+.label {
+    font-size: var(--text-xs);
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.mono {
+    font-family: var(--font-mono);
+}
+
+.center { text-align: center; }
+.bold { font-weight: 700; }
+.italic { font-style: italic; }

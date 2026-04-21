@@ -45,9 +45,15 @@ const ResizeHandle: React.FC<ResizeHandleProps> = ({
   );
 };
 
+const SIDEBAR_CONFIG = {
+  INITIAL_WIDTH: 300,
+  MIN_WIDTH: 140,
+  MAX_WIDTH: 600,
+};
+
 const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick }) => {
   const [isResizing, setIsResizing] = useState(false);
-  const [width, setWidth] = useState(250);
+  const [width, setWidth] = useState(SIDEBAR_CONFIG.INITIAL_WIDTH);
   const [showToggle, setShowToggle] = useState(false);
 
   const { project, addFolder, addFile, setNewlyCreatedId, openContextMenu, updateFile, updateFolder } = useProjectStore();
@@ -152,8 +158,8 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
 
     const handlePointerMove = (e: PointerEvent) => {
       let newWidth = e.clientX;
-      if (newWidth < 100) newWidth = 100;
-      if (newWidth > 600) newWidth = 600;
+      if (newWidth < SIDEBAR_CONFIG.MIN_WIDTH) newWidth = SIDEBAR_CONFIG.MIN_WIDTH;
+      if (newWidth > SIDEBAR_CONFIG.MAX_WIDTH) newWidth = SIDEBAR_CONFIG.MAX_WIDTH;
       setWidth(newWidth);
     };
 
@@ -221,7 +227,7 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
                 e.stopPropagation();
                 handleOpenContextMenu(e);
               }}>
-                <span className={styles.sidebarTitle}>{project?.name}</span>
+                <span className={styles.sidebarTitle}>EXPLORER</span>
                 <div className={styles.headerActions}>
                   <IconButton 
                     icon={<FolderPlus size={16} />}

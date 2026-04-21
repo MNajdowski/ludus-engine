@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import useProjectStore from "../../../store/useProject";
 import { Folder as FolderModel } from "../../../models";
 import { ChevronRight, ChevronDown, Folder as FolderIcon } from "lucide-react";
@@ -20,7 +20,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   level = 0,
   isInitialRename = false 
 }) => {
-  const { folders, files, addFolder, addFile, updateFolder, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFolder } = useProjectStore();
+  const { folders, files, addFolder, addFile, updateFolder, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFolder, activeTab } = useProjectStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(isInitialRename);
   const [tempName, setTempName] = useState(folder.name);
@@ -137,11 +137,27 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   const subFolders = folders.filter((f) => f.parent_id === folder.id);
   const folderFiles = files.filter((f) => f.folder_id === folder.id);
 
+  const isPathToActive = useMemo(() => {
+    if (!activeTab) return false;
+    
+    const activeFile = files.find(f => f.id === activeTab.id);
+    if (!activeFile) return false;
+    
+    let currentFolderId: string | null = activeFile.folder_id;
+    while (currentFolderId) {
+      if (currentFolderId === folder.id) return true;
+      const parent = folders.find(f => f.id === currentFolderId);
+      currentFolderId = parent?.parent_id || null;
+    }
+    
+    return false;
+  }, [folder.id, activeTab, files, folders]);
+
   return (
     <div onContextMenu={handleContextMenu} ref={setDraggableRef} style={dndStyle} {...listeners} {...attributes}>
       <div 
         ref={setDroppableRef}
-        className={`${styles.folderItem} ${isOver ? styles.dragOver : ""}`} 
+        className={`${styles.folderItem} ${isOver ? styles.dragOver : ""} ${isPathToActive ? styles.activePath : ""}`} 
         onClick={handleToggle}
         style={{ paddingLeft: `${level * 12 + 4}px` }}
       >

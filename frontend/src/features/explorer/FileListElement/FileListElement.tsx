@@ -20,7 +20,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
   level = 0,
   isInitialRename = false 
 }) => {
-  const { openTab, updateFile, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFile } = useProjectStore();
+  const { openTab, updateFile, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFile, activeTab } = useProjectStore();
   const [isEditing, setIsEditing] = useState(isInitialRename);
   const [tempName, setTempName] = useState(file.name);
   const { patch: patchFile } = useUpdateFile();
@@ -104,6 +104,8 @@ const FileListElement: React.FC<FileListElementProps> = ({
     }
   };
 
+  const isActive = activeTab?.id === file.id;
+
   return (
     <div 
       onContextMenu={onContextMenu} 
@@ -113,7 +115,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
       {...attributes}
     >
       <div
-        className={styles.fileItem}
+        className={`${styles.fileItem} ${isActive ? styles.activeFile : ""}`}
         style={{ paddingLeft: `${level * 12 + 12}px` }}
         onClick={() => !isEditing && openTab({ id: file.id, name: file.name, entity_ref: file })}
       >
