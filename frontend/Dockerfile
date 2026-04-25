@@ -16,5 +16,5 @@ COPY . .
 # Expose the default Vite port
 EXPOSE 5173
 
-# Start the Vite development server and expose it to the Docker network
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+# Start the Vite development server
+CMD ["npm", "run", "dev"]

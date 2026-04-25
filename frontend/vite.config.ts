@@ -4,14 +4,19 @@ import react from "@vitejs/plugin-react";
 // https://vite.dev/config/
 export default defineConfig({
   server: {
-    host: true,
-    allowedHosts: ["rpi", "rpi.tail4b460b.ts.net"],
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+    // Add localhost and other potential hosts to allowedHosts
+    allowedHosts: ["localhost", "rpi", "rpi.tail4b460b.ts.net"],
     watch: {
       usePolling: true,
+      interval: 100,
     },
     hmr: {
-      // If we are on Tailscale/HTTPS, we must use wss protocol for HMR
-      protocol: 'auto',
+      // Explicitly set the HMR client port to the one mapped on the host
+      clientPort: 5173,
+      protocol: 'ws',
     },
   },
   plugins: [react()],

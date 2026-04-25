@@ -50,6 +50,8 @@ services:
     environment:
       # Tells Vite where to route API requests (useful if you set up an axios base URL)
       - VITE_API_BASE_URL=http://localhost:8000
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
     volumes:
       # Mounts your local frontend code for hot-reloading
       - ./frontend:/app
