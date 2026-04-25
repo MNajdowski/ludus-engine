@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import useProjectStore from "../../../store/useProject";
 import { File } from "../../../models";
-import { FileText, LayoutDashboard, ScrollText, Library, Trash2, Edit2 } from "lucide-react";
+import { FileText, LayoutDashboard, ScrollText, Library, Table } from "lucide-react";
 import styles from "./FileListElement.module.css";
 import { useUpdateFile, useDeleteFile } from "../../../api/hooks/domain";
 import { useDraggable } from "@dnd-kit/core";
-import Input from "../../../components/ui/Input/Input";
-import IconButton from "../../../components/ui/IconButton/IconButton";
+import Input from "../../../components/Input/Input";
 import useUIStore from "../../../store/useUI";
 import { useLongPress } from "../../../hooks/useLongPress";
 
@@ -21,7 +20,16 @@ const FileListElement: React.FC<FileListElementProps> = ({
   level = 0,
   isInitialRename = false 
 }) => {
-  const { openTab, updateFile, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFile, activeTab } = useProjectStore();
+  const { 
+    openTab, 
+    updateFile, 
+    newlyCreatedId, 
+    setNewlyCreatedId, 
+    openContextMenu, 
+    deleteFile, 
+    activeTab,
+    isDragging: isGlobalDragging
+  } = useProjectStore();
   const [isEditing, setIsEditing] = useState(isInitialRename);
   const [tempName, setTempName] = useState(file.name);
   const { patch: patchFile } = useUpdateFile();
@@ -29,7 +37,17 @@ const FileListElement: React.FC<FileListElementProps> = ({
   const { showConfirm } = useUIStore();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: `file-${file.id}`,
+    data: {
+      type: 'file',
+      file: file
+    },
+    disabled: isEditing
+  });
+
   const onLongPress = (e: any) => {
+    if (isDragging || isGlobalDragging) return;
     const x = e.touches ? e.touches[0].clientX : e.clientX;
     const y = e.touches ? e.touches[0].clientY : e.clientY;
     openContextMenu(x, y, contextMenuOptions);
@@ -42,15 +60,6 @@ const FileListElement: React.FC<FileListElementProps> = ({
   };
 
   const longPressProps = useLongPress(onLongPress, handleItemClick);
-
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: `file-${file.id}`,
-    data: {
-      type: 'file',
-      file: file
-    },
-    disabled: isEditing
-  });
 
   const dndStyle = transform ? {
     transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
@@ -83,6 +92,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isDragging || isGlobalDragging) return;
     openContextMenu(e.clientX, e.clientY, contextMenuOptions);
   };
 
@@ -110,6 +120,8 @@ const FileListElement: React.FC<FileListElementProps> = ({
     switch (file.resource_type) {
       case "dashboard":
         return <LayoutDashboard size={14} className={styles.icon} />;
+      case "table_sheet":
+        return <Table size={14} className={styles.icon} />;
       case "card_template":
         return <ScrollText size={14} className={styles.icon} />;
       case "cards_set":

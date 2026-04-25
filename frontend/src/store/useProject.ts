@@ -6,6 +6,7 @@ interface ProjectStore {
   files: File[];
   project: Project | null;
   newlyCreatedId: string | null;
+  isDragging: boolean;
 
   openTabs: Tab[];
   activeTab: Tab | undefined;
@@ -22,6 +23,7 @@ interface ProjectStore {
   setFiles: (files: File[]) => void;
   setProject: (project: Project) => void;
   setNewlyCreatedId: (id: string | null) => void;
+  setIsDragging: (isDragging: boolean) => void;
   addFolder: (folder: Folder) => void;
   addFile: (file: File) => void;
   updateFolder: (folder: Folder) => void;
@@ -46,6 +48,7 @@ const initialState = {
   files: [],
   project: null,
   newlyCreatedId: null,
+  isDragging: false,
 
   openTabs: [],
   activeTab: undefined,
@@ -66,6 +69,7 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
   setFiles: (files) => set({ files }),
   setProject: (project) => set({ project }),
   setNewlyCreatedId: (id) => set({ newlyCreatedId: id }),
+  setIsDragging: (isDragging) => set({ isDragging }),
 
   reorderTabs: (newTabs) => set({ openTabs: newTabs }),
 

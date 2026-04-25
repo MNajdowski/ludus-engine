@@ -6,7 +6,7 @@ import styles from "./FolderListElement.module.css";
 import FileListElement from "../FileListElement/FileListElement";
 import { useCreateFile, useCreateFolder, useUpdateFolder, useDeleteFolder } from "../../../api/hooks/domain";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import Input from "../../../components/ui/Input/Input";
+import Input from "../../../components/Input/Input";
 import useUIStore from "../../../store/useUI";
 import { useLongPress } from "../../../hooks/useLongPress";
 
@@ -21,7 +21,19 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   level = 0,
   isInitialRename = false 
 }) => {
-  const { folders, files, addFolder, addFile, updateFolder, newlyCreatedId, setNewlyCreatedId, openContextMenu, deleteFolder, activeTab } = useProjectStore();
+  const { 
+    folders, 
+    files, 
+    addFolder, 
+    addFile, 
+    updateFolder, 
+    newlyCreatedId, 
+    setNewlyCreatedId, 
+    openContextMenu, 
+    deleteFolder, 
+    activeTab,
+    isDragging: isGlobalDragging
+  } = useProjectStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(isInitialRename);
   const [tempName, setTempName] = useState(folder.name);
@@ -34,6 +46,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const onLongPress = (e: any) => {
+    if (isDragging || isGlobalDragging) return;
     const x = e.touches ? e.touches[0].clientX : e.clientX;
     const y = e.touches ? e.touches[0].clientY : e.clientY;
     openContextMenu(x, y, contextMenuOptions);
@@ -104,6 +117,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isDragging || isGlobalDragging) return;
     openContextMenu(e.clientX, e.clientY, contextMenuOptions);
   };
 

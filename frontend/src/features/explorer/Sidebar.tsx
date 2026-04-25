@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useCallback } from "react";
 import styles from "./Sidebar.module.css";
-import {
-  OpenControllerProps,
-} from "../../hooks/useOpenController";
-import Button from "../../components/ui/Button/Button";
-import IconButton from "../../components/ui/IconButton/IconButton";
+import { OpenControllerProps } from "../../hooks/useOpenController";
+import Button from "../../components/Button/Button";
+import IconButton from "../../components/IconButton/IconButton";
 import useProjectStore from "../../store/useProject";
 import { useCreateFile, useCreateFolder } from "../../api/hooks/domain";
 import { FolderPlus, Settings } from "lucide-react";
-import { DndContext, DragEndEvent, useDroppable, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import {
+  DndContext,
+  DragEndEvent,
+  useDroppable,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { useUpdateFile, useUpdateFolder } from "../../api/hooks/domain";
 
 interface ResizeHandleProps {
@@ -53,12 +58,27 @@ const SIDEBAR_CONFIG = {
   MAX_WIDTH: 600,
 };
 
-const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  controller,
+  children,
+  onSettingsClick,
+}) => {
   const [isResizing, setIsResizing] = useState(false);
   const [width, setWidth] = useState(SIDEBAR_CONFIG.INITIAL_WIDTH);
   const [showToggle, setShowToggle] = useState(false);
 
-  const { project, addFolder, addFile, setNewlyCreatedId, openContextMenu, updateFile, updateFolder } = useProjectStore();
+  const {
+    project,
+    addFolder,
+    addFile,
+    setNewlyCreatedId,
+    openContextMenu,
+    closeContextMenu,
+    updateFile,
+    updateFolder,
+    isDragging: isGlobalDragging,
+    setIsDragging,
+  } = useProjectStore();
   const { post: createFile } = useCreateFile();
   const { post: createFolder } = useCreateFolder();
   const { patch: patchFile } = useUpdateFile();
@@ -69,18 +89,24 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
       activationConstraint: {
         distance: 8,
       },
-    })
+    }),
   );
 
   const { setNodeRef: setRootDroppableRef, isOver: isOverRoot } = useDroppable({
-    id: 'root',
+    id: "root",
     data: {
-      type: 'folder',
-      folder: { id: project?.root_folder_id }
-    }
+      type: "folder",
+      folder: { id: project?.root_folder_id },
+    },
   });
 
+  const handleDragStart = () => {
+    setIsDragging(true);
+    closeContextMenu();
+  };
+
   const handleDragEnd = async (event: DragEndEvent) => {
+    setIsDragging(false);
     const { active, over } = event;
     if (!over || !project) return;
 
@@ -92,26 +118,31 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
     const targetFolderId = overData.folder?.id;
     if (!targetFolderId) return;
 
-    if (activeData.type === 'file') {
+    if (activeData.type === "file") {
       const file = activeData.file;
       if (file.folder_id === targetFolderId) return;
 
       const updated = await patchFile(file.id, { folder_id: targetFolderId });
       if (updated) updateFile(updated);
-    } else if (activeData.type === 'folder') {
+    } else if (activeData.type === "folder") {
       const folder = activeData.folder;
-      if (folder.parent_id === targetFolderId || folder.id === targetFolderId) return;
+      if (folder.parent_id === targetFolderId || folder.id === targetFolderId)
+        return;
 
       // Prevent moving folder into its own children
       const isChild = (parent: string, child: string): boolean => {
-        const directChildren = useProjectStore.getState().folders.filter(f => f.parent_id === parent);
-        if (directChildren.some(f => f.id === child)) return true;
-        return directChildren.some(f => isChild(f.id, child));
+        const directChildren = useProjectStore
+          .getState()
+          .folders.filter((f) => f.parent_id === parent);
+        if (directChildren.some((f) => f.id === child)) return true;
+        return directChildren.some((f) => isChild(f.id, child));
       };
 
       if (isChild(folder.id, targetFolderId)) return;
 
-      const updated = await patchFolder(folder.id, { parent_id: targetFolderId });
+      const updated = await patchFolder(folder.id, {
+        parent_id: targetFolderId,
+      });
       if (updated) updateFolder(updated);
     }
   };
@@ -121,6 +152,19 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
     const newFile = await createFile({
       name: "New Dashboard",
       resource_type: "dashboard",
+      folder_id: project.root_folder_id,
+    });
+    if (newFile) {
+      addFile(newFile);
+      setNewlyCreatedId(newFile.id);
+    }
+  };
+
+  const handleCreateTableSheet = async () => {
+    if (!project) return;
+    const newFile = await createFile({
+      name: "New Table Sheet",
+      resource_type: "table_sheet",
       folder_id: project.root_folder_id,
     });
     if (newFile) {
@@ -143,15 +187,17 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
 
   const contextMenuOptions = [
     { label: "New Dashboard", action: handleCreateDashboard },
+    { label: "New Table Sheet", action: handleCreateTableSheet },
     { label: "New Folder", action: handleCreateFolder },
   ];
 
   const handleOpenContextMenu = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
+      if (isGlobalDragging) return;
       openContextMenu(e.clientX, e.clientY, contextMenuOptions);
     },
-    [openContextMenu, contextMenuOptions],
+    [openContextMenu, contextMenuOptions, isGlobalDragging],
   );
 
   // 1. Resize Logic
@@ -160,8 +206,10 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
 
     const handlePointerMove = (e: PointerEvent) => {
       let newWidth = e.clientX;
-      if (newWidth < SIDEBAR_CONFIG.MIN_WIDTH) newWidth = SIDEBAR_CONFIG.MIN_WIDTH;
-      if (newWidth > SIDEBAR_CONFIG.MAX_WIDTH) newWidth = SIDEBAR_CONFIG.MAX_WIDTH;
+      if (newWidth < SIDEBAR_CONFIG.MIN_WIDTH)
+        newWidth = SIDEBAR_CONFIG.MIN_WIDTH;
+      if (newWidth > SIDEBAR_CONFIG.MAX_WIDTH)
+        newWidth = SIDEBAR_CONFIG.MAX_WIDTH;
       setWidth(newWidth);
     };
 
@@ -216,7 +264,11 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
   }, [controller.isOpen, width, isResizing]);
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
       <div className={styles.sidebarRoot} onContextMenu={handleOpenContextMenu}>
         {controller.isOpen && (
           <>
@@ -228,21 +280,27 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
                 handleOpenContextMenu(e);
               }}
             >
-              <div className={styles.sidebarHeader} onContextMenu={(e) => {
-                e.stopPropagation();
-                handleOpenContextMenu(e);
-              }}>
+              <div
+                className={styles.sidebarHeader}
+                onContextMenu={(e) => {
+                  e.stopPropagation();
+                  handleOpenContextMenu(e);
+                }}
+              >
                 <span className={styles.sidebarTitle}>EXPLORER</span>
                 <div className={styles.headerActions}>
-                  <IconButton 
+                  <IconButton
                     icon={<FolderPlus size={16} />}
-                    onClick={(e) => { e.stopPropagation(); handleCreateFolder(); }} 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCreateFolder();
+                    }}
                     title="New Folder"
                   />
                 </div>
               </div>
-              <div 
-                className={`${styles.scrollContainer} ${isOverRoot ? styles.dragOver : ""}`} 
+              <div
+                className={`${styles.scrollContainer} ${isOverRoot ? styles.dragOver : ""}`}
                 ref={setRootDroppableRef}
                 onContextMenu={(e) => {
                   e.stopPropagation();
@@ -250,14 +308,20 @@ const Sidebar: React.FC<SidebarProps> = ({ controller, children, onSettingsClick
                 }}
               >
                 {children}
-                <div className={styles.filler} onClick={() => useProjectStore.getState().closeContextMenu()} />
+                <div
+                  className={styles.filler}
+                  onClick={() => useProjectStore.getState().closeContextMenu()}
+                />
               </div>
               <div className={styles.settingsItem} onClick={onSettingsClick}>
                 <Settings size={14} />
                 <span>Settings</span>
               </div>
             </aside>
-            <ResizeHandle isResizing={isResizing} setIsResizing={setIsResizing} />
+            <ResizeHandle
+              isResizing={isResizing}
+              setIsResizing={setIsResizing}
+            />
           </>
         )}
 

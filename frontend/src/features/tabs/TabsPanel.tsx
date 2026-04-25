@@ -81,7 +81,7 @@ const TabButton: React.FC<TabButtonProps> = ({ tab }) => {
 };
 
 const TabsPanel: React.FC<TabsPanelProps> = ({ tabs }) => {
-  const { reorderTabs } = useProjectStore();
+  const { reorderTabs, closeContextMenu } = useProjectStore();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -106,10 +106,15 @@ const TabsPanel: React.FC<TabsPanelProps> = ({ tabs }) => {
     }
   };
 
+  const handleDragStart = () => {
+    closeContextMenu();
+  };
+
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={tabs.map(t => t.id)} strategy={horizontalListSortingStrategy}>
