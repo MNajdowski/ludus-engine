@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 from sqlmodel import SQLModel
 
-from db.models import Project, Folder, File  # type: ignore # noqa: F401
+from db.models import Project, Folder, File, Table, TableColumn, TableRow # type: ignore # noqa: F401
 
 config = context.config
 

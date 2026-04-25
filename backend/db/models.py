@@ -1,7 +1,7 @@
 import uuid
 from enum import Enum
-from typing import Optional, List
-from sqlalchemy import Column, ForeignKey, UUID, String
+from typing import Optional, List, Dict, Any
+from sqlalchemy import Column, ForeignKey, UUID, String, JSON
 from sqlmodel import Field, Relationship, SQLModel
 
 # --- Shared Types ---
@@ -95,45 +95,126 @@ class FileUpdate(SQLModel):
    
 ### Table ###
 
-class TableCell(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    column_id: uuid.UUID = Field(
-        default=None, 
-        sa_column=Column(UUID, ForeignKey("TableColumn.id", ondelete="CASCADE"))
-    )
-    row_id: uuid.UUID = Field(
-        default=None, 
-        sa_column=Column(UUID, ForeignKey("TableRow.id", ondelete="CASCADE"))
-    )
-    value: str
- 
 class TableColumn(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    table_id: uuid.UUID = Field(
+        sa_column=Column(UUID, ForeignKey("table.id", ondelete="CASCADE"), nullable=False)
+    )
+    parent_id: Optional[uuid.UUID] = Field(
+        default=None, 
+        sa_column=Column(UUID, ForeignKey("tablecolumn.id", ondelete="CASCADE"))
+    )
     order_id: int
     field: str
     text: str
-    parent_id: Optional[uuid.UUID] = Field(
+    type: str = Field(default="string")
+    target_table_id: Optional[uuid.UUID] = Field(
         default=None, 
-        sa_column=Column(UUID, ForeignKey("TableColumn.id", ondelete="CASCADE"))
+        sa_column=Column(UUID, ForeignKey("table.id", ondelete="SET NULL"))
     )
+    width: int = Field(default=100)
+    ui_metadata: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    is_deleted: bool = Field(default=False)
 
-    parent: Optional["Column"] = Relationship(
-        back_populates="sub_columns",
-        sa_relationship_kwargs={"remote_side": "TableColumn.id"}
+    table: "Table" = Relationship(
+        back_populates="columns",
+        sa_relationship_kwargs={"foreign_keys": "[TableColumn.table_id]"}
     )
-    sub_columns: List["Column"] = Relationship(
+    
+    parent: Optional["TableColumn"] = Relationship(
+        back_populates="sub_columns",
+        sa_relationship_kwargs={
+            "remote_side": "TableColumn.id",
+            "foreign_keys": "[TableColumn.parent_id]"
+        }
+    )
+    sub_columns: List["TableColumn"] = Relationship(
         back_populates="parent",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
 
 class TableRow(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    table_id: uuid.UUID = Field(
+        sa_column=Column(UUID, ForeignKey("table.id", ondelete="CASCADE"), nullable=False)
+    )
     order_id: int
-    cells: List[TableCell]
+    data: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    is_deleted: bool = Field(default=False)
     
+    table: "Table" = Relationship(
+        back_populates="rows",
+        sa_relationship_kwargs={"foreign_keys": "[TableRow.table_id]"}
+    )
+
 class Table(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    file_id: uuid.UUID = Field(
+        sa_column=Column(UUID, ForeignKey("file.id", ondelete="CASCADE"), nullable=False)
+    )
     order_id: int
     name: str
-    origin: Point
-    columns: List["Column"]
+    origin: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
+    ui_metadata: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    is_deleted: bool = Field(default=False)
+    
+    columns: List[TableColumn] = Relationship(
+        back_populates="table", 
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "primaryjoin": "Table.id == TableColumn.table_id"
+        }
+    )
+    rows: List[TableRow] = Relationship(
+        back_populates="table", 
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "primaryjoin": "Table.id == TableRow.table_id"
+        }
+    )
+
+# --- Table Request/Response Schemas ---
+
+class TableCreate(SQLModel):
+    name: str
+    file_id: uuid.UUID
+    origin_x: float
+    origin_y: float
+    column_count: int
+    order_id: int = 0
+
+class TableUpdate(SQLModel):
+    name: Optional[str] = None
+    order_id: Optional[int] = None
+    origin: Optional[Dict[str, float]] = None
+    ui_metadata: Optional[Dict[str, Any]] = None
+    is_deleted: Optional[bool] = None
+
+class TableColumnUpdate(SQLModel):
+    text: Optional[str] = None
+    field: Optional[str] = None
+    type: Optional[str] = None
+    target_table_id: Optional[uuid.UUID] = None
+    width: Optional[int] = None
+    ui_metadata: Optional[Dict[str, Any]] = None
+    is_deleted: Optional[bool] = None
+    order_id: Optional[int] = None
+
+class TableRowUpdate(SQLModel):
+    data: Optional[Dict[str, Any]] = None
+    order_id: Optional[int] = None
+    is_deleted: Optional[bool] = None
+
+class TableRowCreate(SQLModel):
+    table_id: uuid.UUID
+    order_id: int = 0
+    data: Dict[str, Any] = {}
+
+class TableRowBulkUpdate(SQLModel):
+    id: uuid.UUID
+    data: Dict[str, Any]
+
+class TableFullData(SQLModel):
+    table: Table
+    columns: List[TableColumn]
+    rows: List[TableRow]

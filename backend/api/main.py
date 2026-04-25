@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .routes import folders, projects, files, uploads
+from .routes import folders, projects, files, uploads, tables
 
 @asynccontextmanager
 async def manage_lifespan(app: FastAPI):
@@ -31,3 +31,4 @@ app.include_router(projects.router)
 app.include_router(folders.router)
 app.include_router(files.router)
 app.include_router(uploads.router)
+app.include_router(tables.router)

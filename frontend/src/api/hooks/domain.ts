@@ -1,4 +1,4 @@
-import { File, Folder, Project } from "../../models";
+import { File, Folder, Project, Table, TableFullData, TableColumn, TableRow } from "../../models";
 import { ResourceType } from "../../types";
 import { useGet } from "./useGet";
 import { usePost, useDelete, usePatch, useUpload } from "./useMutation";
@@ -19,3 +19,18 @@ export const useFiles = () => useGet<File[]>("/files");
 export const useCreateFile = () => usePost<{ name: string; resource_type: ResourceType; folder_id: string }, File>("/files");
 export const useUpdateFile = () => usePatch<Partial<File>, File>("/files");
 export const useDeleteFile = () => useDelete("/files");
+
+// --- Table Hooks ---
+
+export const useTables = (sheetId: string) => useGet<TableFullData[]>(`/tables?sheet_id=${sheetId}`);
+export const useTableData = (tableId: string) => useGet<TableFullData>(`/tables/${tableId}/data`);
+export const useCreateTable = () => usePost<{ name: string, file_id: string, origin_x: number, origin_y: number, column_count: number }, TableFullData>("/tables");
+export const useUpdateTable = () => usePatch<any, Table>("/tables");
+export const useDeleteTable = () => useDelete("/tables");
+export const useBulkUpdateRows = (tableId: string) => usePatch<{ id: string, data: Record<string, any> }[], { message: string }>(`/tables/${tableId}/rows/bulk`);
+export const useUpdateColumn = () => usePatch<any, TableColumn>("/columns");
+export const useUpdateRow = () => usePatch<any, TableRow>("/rows");
+export const useCreateRow = () => usePost<TableRowCreate, TableRow>("/rows");
+export const useDeleteRow = () => useDelete("/rows");
+export const useDeleteColumn = () => useDelete("/columns");
+export const useGetRow = (rowId: string) => useGet<TableRow>(`/rows/${rowId}`);

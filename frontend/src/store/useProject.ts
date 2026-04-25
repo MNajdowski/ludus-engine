@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { File, Folder, Project, Tab } from "../models";
+import { File, Folder, Project, Tab, Table, TableColumn, TableRow, TableAction, TableFullData } from "../models";
 
 interface ProjectStore {
   folders: Folder[];
@@ -7,6 +7,13 @@ interface ProjectStore {
   project: Project | null;
   newlyCreatedId: string | null;
   isDragging: boolean;
+
+  // Table State
+  tables: Table[];
+  columns: TableColumn[];
+  rows: TableRow[];
+  undoStack: TableAction[];
+  redoStack: TableAction[];
 
   openTabs: Tab[];
   activeTab: Tab | undefined;
@@ -24,6 +31,20 @@ interface ProjectStore {
   setProject: (project: Project) => void;
   setNewlyCreatedId: (id: string | null) => void;
   setIsDragging: (isDragging: boolean) => void;
+  
+  // Table Actions
+  setTableData: (tableId: string, data: TableFullData) => void;
+  addTable: (table: Table, columns: TableColumn[], rows: TableRow[]) => void;
+  updateTable: (tableId: string, data: Partial<Table>) => void;
+  deleteTable: (tableId: string) => void;
+  addRow: (row: TableRow) => void;
+  deleteRow: (rowId: string) => void;
+  reorderRows: (newRows: TableRow[]) => void;
+  updateCell: (rowId: string, columnField: string, newValue: any, isLocalOnly?: boolean) => void;
+  executeAction: (action: TableAction, isUndoRedo?: boolean) => void;
+  undo: () => void;
+  redo: () => void;
+
   addFolder: (folder: Folder) => void;
   addFile: (file: File) => void;
   updateFolder: (folder: Folder) => void;
@@ -49,6 +70,12 @@ const initialState = {
   project: null,
   newlyCreatedId: null,
   isDragging: false,
+
+  tables: [],
+  columns: [],
+  rows: [],
+  undoStack: [],
+  redoStack: [],
 
   openTabs: [],
   activeTab: undefined,
@@ -76,6 +103,165 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
   openContextMenu: (x, y, options) => set({ contextMenu: { isOpen: true, x, y, options } }),
   closeContextMenu: () => set({ contextMenu: { ...get().contextMenu, isOpen: false } }),
   resetStore: () => set(initialState),
+
+  // --- Table Implementation ---
+
+  setTableData: (tableId, data) => set((state) => ({
+    tables: [...state.tables.filter(t => t.id !== tableId), data.table],
+    columns: [...state.columns.filter(c => c.table_id !== tableId), ...data.columns],
+    rows: [...state.rows.filter(r => r.table_id !== tableId), ...data.rows],
+  })),
+
+  addTable: (table, columns, rows) => set((state) => ({
+    tables: [...state.tables, table],
+    columns: [...state.columns, ...columns],
+    rows: [...state.rows, ...rows],
+  })),
+
+  updateTable: (tableId, data) => set((state) => ({
+    tables: state.tables.map(t => t.id === tableId ? { ...t, ...data } : t)
+  })),
+
+  deleteTable: (tableId) => {
+    get().executeAction({ type: 'SOFT_DELETE_TABLE', tableId });
+  },
+
+  addRow: (row) => set((state) => ({
+    rows: [...state.rows, row]
+  })),
+
+  deleteRow: (rowId) => {
+    get().executeAction({ type: 'SOFT_DELETE_ROW', rowId });
+  },
+
+  reorderRows: (newRows) => set({ rows: newRows }),
+
+  updateCell: (rowId, columnField, newValue, isLocalOnly = false) => {
+    const row = get().rows.find(r => r.id === rowId);
+    if (!row) return;
+
+    const oldValue = row.data[columnField];
+    if (oldValue === newValue) return;
+
+    const action: TableAction = {
+      type: 'UPDATE_CELL',
+      rowId,
+      columnField,
+      oldValue,
+      newValue
+    };
+
+    get().executeAction(action, isLocalOnly);
+  },
+
+  executeAction: (action, isUndoRedo = false) => {
+    set((state) => {
+      let nextRows = [...state.rows];
+      let nextColumns = [...state.columns];
+      let nextTables = [...state.tables];
+
+      switch (action.type) {
+        case 'UPDATE_TABLE':
+          nextTables = nextTables.map(t => t.id === action.tableId ? { ...t, ...action.newData } : t);
+          break;
+        case 'SOFT_DELETE_TABLE':
+          nextTables = nextTables.map(t => t.id === action.tableId ? { ...t, is_deleted: true } : t);
+          break;
+        case 'RESTORE_TABLE':
+          nextTables = nextTables.map(t => t.id === action.tableId ? { ...t, is_deleted: false } : t);
+          break;
+        case 'UPDATE_CELL':
+          nextRows = nextRows.map(r => r.id === action.rowId ? {
+            ...r,
+            data: { ...r.data, [action.columnField]: action.newValue }
+          } : r);
+          break;
+        case 'UPDATE_ROW':
+          nextRows = nextRows.map(r => r.id === action.rowId ? { ...r, ...action.newData } : r);
+          break;
+        case 'UPDATE_COLUMN':
+          nextColumns = nextColumns.map(c => c.id === action.columnId ? { ...c, ...action.newData } : c);
+          break;
+        case 'REORDER_ROWS':
+          // Replaces only the rows for the specific table
+          const otherRows = nextRows.filter(r => r.table_id !== action.tableId);
+          nextRows = [...otherRows, ...action.newRows];
+          break;
+        case 'SOFT_DELETE_ROW':
+          nextRows = nextRows.map(r => r.id === action.rowId ? { ...r, is_deleted: true } : r);
+          break;
+        case 'RESTORE_ROW':
+          nextRows = nextRows.map(r => r.id === action.rowId ? { ...r, is_deleted: false } : r);
+          break;
+      }
+
+      const nextUndoStack = isUndoRedo ? state.undoStack : [action, ...state.undoStack].slice(0, 50);
+      const nextRedoStack = isUndoRedo ? state.redoStack : [];
+
+      return {
+        tables: nextTables,
+        rows: nextRows,
+        columns: nextColumns,
+        undoStack: nextUndoStack,
+        redoStack: nextRedoStack
+      };
+    });
+  },
+
+  undo: () => {
+    const { undoStack } = get();
+    if (undoStack.length === 0) return;
+
+    const [action, ...restUndo] = undoStack;
+    let inverseAction: TableAction | null = null;
+
+    switch (action.type) {
+      case 'UPDATE_TABLE':
+        inverseAction = { ...action, newData: action.oldData, oldData: action.newData };
+        break;
+      case 'UPDATE_COLUMN':
+        inverseAction = { ...action, newData: action.oldData, oldData: action.newData };
+        break;
+      case 'UPDATE_CELL':
+        inverseAction = { ...action, newValue: action.oldValue, oldValue: action.newValue };
+        break;
+      case 'UPDATE_ROW':
+        inverseAction = { ...action, newData: action.oldData, oldData: action.newData };
+        break;
+      case 'REORDER_ROWS':
+        inverseAction = { ...action, newRows: action.oldRows, oldRows: action.newRows };
+        break;
+      case 'SOFT_DELETE_TABLE':
+        inverseAction = { type: 'RESTORE_TABLE', tableId: action.tableId };
+        break;
+      case 'RESTORE_TABLE':
+        inverseAction = { type: 'SOFT_DELETE_TABLE', tableId: action.tableId };
+        break;
+      case 'SOFT_DELETE_ROW':
+        inverseAction = { type: 'RESTORE_ROW', rowId: action.rowId };
+        break;
+      case 'RESTORE_ROW':
+        inverseAction = { type: 'SOFT_DELETE_ROW', rowId: action.rowId };
+        break;
+    }
+
+    if (inverseAction) {
+      set((state) => ({ undoStack: restUndo, redoStack: [action, ...state.redoStack] }));
+      get().executeAction(inverseAction, true);
+    }
+  },
+
+  redo: () => {
+    const { redoStack } = get();
+    if (redoStack.length === 0) return;
+
+    const [action, ...restRedo] = redoStack;
+    
+    set((state) => ({ redoStack: restRedo, undoStack: [action, ...state.undoStack] }));
+    get().executeAction(action, true);
+  },
+
+  // --- End Table Implementation ---
 
   addFolder: (folder) =>
     set((state) => ({ folders: [...state.folders, folder] })),

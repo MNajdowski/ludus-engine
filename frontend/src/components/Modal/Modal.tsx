@@ -5,6 +5,7 @@ interface ModalProps {
     children: ReactNode;
     isOpen: boolean;
     onClose: () => void;
+    title?: string;
     size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
@@ -12,6 +13,7 @@ const Modal: React.FC<ModalProps> = ({
     children, 
     isOpen, 
     onClose, 
+    title,
     size = 'md' 
 }) => {
     // Handle Escape key to close
@@ -37,7 +39,15 @@ const Modal: React.FC<ModalProps> = ({
                 className={`${styles.modalContent} ${styles[size]}`} 
                 onClick={e => e.stopPropagation()}
             >
-                {children}
+                {title && (
+                    <div className={styles.modalHeader}>
+                        <h2 className={styles.modalTitle}>{title}</h2>
+                        <button className={styles.closeButton} onClick={onClose}>&times;</button>
+                    </div>
+                )}
+                <div className={styles.modalBody}>
+                    {children}
+                </div>
             </div>
         </div>
     );

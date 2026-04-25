@@ -1,0 +1,173 @@
+.tableWrapper {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    min-width: 200px;
+    width: fit-content;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+}
+
+.tableHeader {
+    height: 36px;
+    background-color: var(--bg-header);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-3);
+}
+
+.tableName {
+    font-size: var(--text-sm);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: text;
+}
+
+.tableNameInput {
+    background: var(--neutral-900);
+    border: 1px solid var(--accent);
+    color: var(--text-main);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.iconBtn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+}
+
+.iconBtn:hover {
+    background-color: var(--neutral-800);
+    color: var(--text-main);
+}
+
+.tableContainer {
+    overflow: auto;
+    max-height: 600px;
+    width: 100%;
+}
+
+.table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: max-content;
+}
+
+.th {
+    background-color: var(--neutral-900);
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: var(--space-1) var(--space-2);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+}
+
+.rowHandleHeader {
+    width: 5px;
+    background-color: var(--neutral-950);
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.resizer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 4px;
+    height: 100%;
+    cursor: col-resize;
+    background-color: transparent;
+    transition: background-color 0.2s;
+}
+
+.resizer:hover {
+    background-color: var(--accent);
+}
+
+.td {
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0;
+    height: 28px;
+    font-size: var(--text-sm);
+}
+
+.rowHandleCell {
+    background-color: var(--neutral-950);
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    width: 16px;
+    padding: 0;
+    cursor: grab;
+}
+
+.rowHandleCell:active {
+    cursor: grabbing;
+}
+
+.rowDragIcon {
+    opacity: 0;
+    transition: opacity 0.2s;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--neutral-700);
+}
+
+tr:hover .rowDragIcon {
+    opacity: 1;
+}
+
+.cellInput {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0 var(--space-2);
+    outline: none;
+}
+
+.cellInput:focus {
+    background-color: rgba(59, 130, 246, 0.05);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.draggingRow {
+    background-color: var(--neutral-800) !important;
+    opacity: 0.5;
+    z-index: 100;
+}
