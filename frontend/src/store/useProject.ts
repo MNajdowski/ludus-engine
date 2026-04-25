@@ -15,7 +15,7 @@ interface ProjectStore {
     isOpen: boolean;
     x: number;
     y: number;
-    options: { label: string; action: () => void }[];
+    options: { label: string; action: () => void; variant?: "danger" }[];
   };
 
   setFolders: (folders: Folder[]) => void;
@@ -31,7 +31,12 @@ interface ProjectStore {
   createFolder: (newFolder: Folder) => void;
   openTab: (tab: Tab) => void;
   closeTab: (tabId: string) => void;
-  openContextMenu: (x: number, y: number, options: { label: string; action: () => void }[]) => void;
+  reorderTabs: (newTabs: Tab[]) => void;
+  openContextMenu: (
+    x: number,
+    y: number,
+    options: { label: string; action: () => void; variant?: "danger" }[]
+  ) => void;
   closeContextMenu: () => void;
   resetStore: () => void;
 }
@@ -62,6 +67,8 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
   setProject: (project) => set({ project }),
   setNewlyCreatedId: (id) => set({ newlyCreatedId: id }),
 
+  reorderTabs: (newTabs) => set({ openTabs: newTabs }),
+
   openContextMenu: (x, y, options) => set({ contextMenu: { isOpen: true, x, y, options } }),
   closeContextMenu: () => set({ contextMenu: { ...get().contextMenu, isOpen: false } }),
   resetStore: () => set(initialState),
@@ -84,13 +91,13 @@ const useProjectStore = create<ProjectStore>()((set, get) => ({
       files: state.files.map((f) =>
         f.id === updatedFile.id ? updatedFile : f
       ),
-      // Also update name in tabs if open
+      // Tab names are now derived from entity_ref, so we just update the ref
       openTabs: state.openTabs.map((t) =>
-        t.id === updatedFile.id ? { ...t, name: updatedFile.name } : t
+        t.entity_ref.id === updatedFile.id ? { ...t, entity_ref: updatedFile } : t
       ),
       activeTab:
-        state.activeTab?.id === updatedFile.id
-          ? { ...state.activeTab, name: updatedFile.name }
+        state.activeTab?.entity_ref.id === updatedFile.id
+          ? { ...state.activeTab, entity_ref: updatedFile }
           : state.activeTab,
     })),
 

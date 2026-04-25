@@ -2,7 +2,11 @@ import useUIStore from "../store/useUI";
 
 const getBaseUrl = () => {
   if (typeof window !== "undefined") {
-    // Dynamically point to the same host as the frontend, but port 8000
+    // Check if we are on the Tailscale network
+    if (window.location.hostname.includes('tail4b460b.ts.net')) {
+        return "https://rpi.tail4b460b.ts.net:9443";
+    }
+    // Fallback for local development
     return `${window.location.protocol}//${window.location.hostname}:8000`;
   }
   return "http://localhost:8000";

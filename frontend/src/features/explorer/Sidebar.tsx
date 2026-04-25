@@ -3,8 +3,8 @@ import styles from "./Sidebar.module.css";
 import {
   OpenControllerProps,
 } from "../../hooks/useOpenController";
-import Button from "../ui/Button/Button";
-import IconButton from "../ui/IconButton/IconButton";
+import Button from "../../components/ui/Button/Button";
+import IconButton from "../../components/ui/IconButton/IconButton";
 import useProjectStore from "../../store/useProject";
 import { useCreateFile, useCreateFolder } from "../../api/hooks/domain";
 import { FolderPlus, Settings } from "lucide-react";

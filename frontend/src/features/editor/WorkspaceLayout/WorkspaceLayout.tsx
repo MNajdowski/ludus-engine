@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useParams } from "react-router-dom";
-import Footer from "../Footer/Footer";
-import Header from "../Header/Header";
+import Footer from "../../../components/layout/Footer/Footer";
+import Header from "../../../components/layout/Header/Header";
 import Sidebar from "../../explorer/Sidebar";
-import styles from "./ProjectLayout.module.css";
+import styles from "./WorkspaceLayout.module.css";
 import useOpenController from "../../../hooks/useOpenController";
 import TabsPanel from "../../tabs/TabsPanel";
 import useProjectStore from "../../../store/useProject";
@@ -12,7 +12,7 @@ import FolderListElement from "../../explorer/FolderListElement/FolderListElemen
 import TabContent from "../../tabs/TabContent";
 import { OpenableResource } from "../../../models";
 import { useFiles, useFolders, useProject } from "../../../api/hooks/domain";
-import ContextMenu from "../../ui/ContextMenu/ContextMenu";
+import ContextMenu from "../../../components/ui/ContextMenu/ContextMenu";
 
 
 const settings: OpenableResource = {
@@ -21,7 +21,7 @@ const settings: OpenableResource = {
   resource_type: "settings",
 };
 
-const ProjectLayout = () => {
+const WorkspaceLayout = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const sidebarController = useOpenController(true);
 
@@ -90,7 +90,7 @@ const ProjectLayout = () => {
       <div className={styles.workspaceWrapper}>
         <Sidebar 
           controller={sidebarController}
-          onSettingsClick={() => openTab({ id: "settings-1", name: "Settings", entity_ref: settings })}
+          onSettingsClick={() => openTab({ id: "settings-1", entity_ref: settings })}
         >
           {rootSubFolders.map((folder) => (
             <FolderListElement 
@@ -132,4 +132,4 @@ const ProjectLayout = () => {
   );
 };
 
-export default ProjectLayout;
+export default WorkspaceLayout;

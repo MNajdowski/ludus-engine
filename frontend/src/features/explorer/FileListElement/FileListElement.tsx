@@ -5,8 +5,8 @@ import { FileText, LayoutDashboard, ScrollText, Library, Trash2, Edit2 } from "l
 import styles from "./FileListElement.module.css";
 import { useUpdateFile, useDeleteFile } from "../../../api/hooks/domain";
 import { useDraggable } from "@dnd-kit/core";
-import Input from "../../ui/Input/Input";
-import IconButton from "../../ui/IconButton/IconButton";
+import Input from "../../../components/ui/Input/Input";
+import IconButton from "../../../components/ui/IconButton/IconButton";
 import useUIStore from "../../../store/useUI";
 import { useLongPress } from "../../../hooks/useLongPress";
 
@@ -37,7 +37,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
 
   const handleItemClick = () => {
     if (!isEditing) {
-      openTab({ id: file.id, name: file.name, entity_ref: file });
+      openTab({ id: file.id, entity_ref: file });
     }
   };
 
@@ -103,7 +103,7 @@ const FileListElement: React.FC<FileListElementProps> = ({
 
   const contextMenuOptions = [
     { label: "Rename", action: () => setIsEditing(true) },
-    { label: "Delete", action: handleDelete },
+    { label: "Delete", action: handleDelete, variant: "danger" as const },
   ];
 
   const getIcon = () => {

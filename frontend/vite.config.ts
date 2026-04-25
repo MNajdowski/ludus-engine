@@ -9,6 +9,10 @@ export default defineConfig({
     watch: {
       usePolling: true,
     },
+    hmr: {
+      // If we are on Tailscale/HTTPS, we must use wss protocol for HMR
+      protocol: 'auto',
+    },
   },
   plugins: [react()],
 });

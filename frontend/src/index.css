@@ -92,6 +92,9 @@ body {
   /* Disable browser-specific touch actions that interfere with app logic */
   touch-action: none;
   overscroll-behavior: none;
+  /* Make it feel more native by preventing text selection on the layout */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #root {
@@ -100,4 +103,6 @@ body {
 
 button, input, textarea {
   font-family: inherit;
+  user-select: auto;
+  -webkit-user-select: auto;
 }

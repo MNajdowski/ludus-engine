@@ -1,17 +1,17 @@
 interface DashboardTabProps {
-    dashboardId: string;
+    entityId: string;
 }
 
-const DashboardTab: React.FC<DashboardTabProps> = ({ dashboardId }) => {
+const DashboardTab: React.FC<DashboardTabProps> = ({ entityId }) => {
   return (
     <div
       style={{
         width: "100%",
         height: "100%",
-        border: "1px solid var(--color-secondary-5)",
+        border: "1px solid var(--border-subtle)",
       }}
     >
-        Dashboard {dashboardId}
+        Dashboard {entityId}
     </div>
   );
 };

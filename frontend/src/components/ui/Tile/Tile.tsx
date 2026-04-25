@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react';
-import styles from './Card.module.css';
+import styles from './Tile.module.css';
 
-interface CardProps {
+interface TileProps {
     children?: ReactNode;
     media?: ReactNode;
     actions?: ReactNode;
@@ -10,9 +10,10 @@ interface CardProps {
     mediaHeight?: number | string;
     overlaid?: boolean;
     className?: string;
+    title?: string;
 }
 
-const Card: React.FC<CardProps> = ({ 
+const Tile: React.FC<TileProps> = ({ 
     children, 
     media, 
     actions, 
@@ -20,24 +21,28 @@ const Card: React.FC<CardProps> = ({
     height, 
     mediaHeight = '100%', 
     overlaid = false,
-    className = ""
+    className = "",
+    title
 }) => {
-    const cardClasses = [
-        styles.card,
+    const tileClasses = [
+        styles.tile,
         onClick ? styles.interactive : "",
         className
     ].join(" ").trim();
 
     return (
         <div 
-            className={cardClasses} 
+            className={tileClasses} 
             onClick={onClick}
             style={{ height }}
+            title={title}
         >
-            <div className={styles.mediaArea} style={{ height: mediaHeight }}>
-                {media}
-                {overlaid && <div className={styles.overlay} />}
-            </div>
+            {media && (
+                <div className={styles.mediaArea} style={{ height: mediaHeight }}>
+                    {media}
+                    {overlaid && <div className={styles.overlay} />}
+                </div>
+            )}
 
             {actions && (
                 <div className={styles.actions} onClick={e => e.stopPropagation()}>
@@ -54,4 +59,4 @@ const Card: React.FC<CardProps> = ({
     );
 };
 
-export default Card;
+export default Tile;

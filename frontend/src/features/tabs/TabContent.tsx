@@ -1,23 +1,26 @@
+import React from "react";
 import { Tab } from "../../models";
-import DashboardTab from "../editor/Dashboard/DashboardTab";
 import WelcomeScreen from "../editor/Welcome/WelcomeScreen";
+import { TAB_REGISTRY } from "./tabRegistry";
 
 interface TabContentProps {
-    activeTab: Tab | undefined;
+  activeTab: Tab | undefined;
 }
 
 const TabContent: React.FC<TabContentProps> = ({ activeTab }) => {
-    if (!activeTab) return <WelcomeScreen />
+  if (!activeTab) return <WelcomeScreen />;
 
-    switch (activeTab.entity_ref.resource_type) {
-        case "dashboard":
-            return <DashboardTab dashboardId={activeTab.entity_ref.id} />
-        case "settings":
-            return <div>settings</div>
-        default:
-            return <div>Unrecognized tab</div>
-    }
+  const TabComponent = TAB_REGISTRY[activeTab.entity_ref.resource_type];
 
-}
+  if (!TabComponent) {
+    return (
+      <div style={{ padding: "20px", color: "var(--danger)" }}>
+        Unrecognized resource type: {activeTab.entity_ref.resource_type}
+      </div>
+    );
+  }
 
-export default TabContent
+  return <TabComponent entityId={activeTab.entity_ref.id} />;
+};
+
+export default TabContent;

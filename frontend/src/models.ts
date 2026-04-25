@@ -25,6 +25,5 @@ export interface File extends OpenableResource {
 
 export interface Tab {
   id: string;
-  name: string;
   entity_ref: OpenableResource;
 }

@@ -1,7 +1,5 @@
-.fab {
-    position: fixed;
-    bottom: var(--space-8);
-    right: var(--space-8);
+.floatingButton {
+    position: sticky;
     width: 56px;
     height: 56px;
     border-radius: 50%;
@@ -16,31 +14,30 @@
     z-index: var(--z-header);
     border: none;
     outline: none;
+    /* Ensure it floats over content but stays within parent */
+    float: right;
+    margin-right: var(--space-8);
+    margin-top: var(--space-8);
 }
 
-.fab:hover {
+.floatingButton:hover {
     background-color: var(--accent-hover);
     transform: scale(1.1);
     box-shadow: 0 6px 20px rgba(59, 130, 246, 0.23);
 }
 
-.fab:active {
+.floatingButton:active {
     transform: scale(0.95);
 }
 
-/* Positions */
+/* Specific offsets for sticky behavior if needed */
 .topRight {
-    top: var(--space-8);
-    right: var(--space-8);
-    bottom: auto;
+    top: var(--space-4);
+    align-self: flex-end;
 }
 
 .bottomRight {
-    bottom: var(--space-8);
-    right: var(--space-8);
-}
-
-.bottomLeft {
-    bottom: var(--space-8);
-    left: var(--space-8);
+    /* If used in sticky mode, this would be at the bottom of the visible area */
+    bottom: var(--space-4);
+    align-self: flex-end;
 }

@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import ProjectLayout from "./features/layout/ProjectLayout/ProjectLayout";
+import WorkspaceLayout from "./features/editor/WorkspaceLayout/WorkspaceLayout";
 import Home from "./features/home/Home";
-import Dialog from "./features/ui/Dialog/Dialog";
+import Dialog from "./components/ui/Dialog/Dialog";
 import useUIStore from "./store/useUI";
 
 const App = () => {
@@ -11,7 +11,7 @@ const App = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/projects/:projectId" element={<ProjectLayout />} />
+        <Route path="/projects/:projectId" element={<WorkspaceLayout />} />
       </Routes>
 
       <Dialog 

@@ -1,19 +1,19 @@
 import React, { ButtonHTMLAttributes } from 'react';
-import styles from './Fab.module.css';
+import styles from './FloatingButton.module.css';
 
-interface FabProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface FloatingButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     icon: React.ReactNode;
     position?: 'topRight' | 'bottomRight' | 'bottomLeft';
 }
 
-const Fab: React.FC<FabProps> = ({ 
+const FloatingButton: React.FC<FloatingButtonProps> = ({ 
     icon, 
     position = 'bottomRight', 
     className = "", 
     ...props 
 }) => {
     const combinedClasses = [
-        styles.fab,
+        styles.floatingButton,
         styles[position],
         className
     ].join(" ").trim();
@@ -25,4 +25,4 @@ const Fab: React.FC<FabProps> = ({
     );
 };
 
-export default Fab;
+export default FloatingButton;

@@ -28,3 +28,8 @@
   background-color: var(--accent);
   color: var(--text-inverse);
 }
+
+.danger:hover {
+  background-color: var(--danger);
+  color: white;
+}

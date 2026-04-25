@@ -6,7 +6,7 @@ import styles from "./FolderListElement.module.css";
 import FileListElement from "../FileListElement/FileListElement";
 import { useCreateFile, useCreateFolder, useUpdateFolder, useDeleteFolder } from "../../../api/hooks/domain";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import Input from "../../ui/Input/Input";
+import Input from "../../../components/ui/Input/Input";
 import useUIStore from "../../../store/useUI";
 import { useLongPress } from "../../../hooks/useLongPress";
 
@@ -40,7 +40,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
   };
 
   const handleItemClick = () => {
-    setIsOpen(!isOpen);
+    // Toggling is now handled explicitly by handleToggle on specific elements
   };
 
   const longPressProps = useLongPress(onLongPress, handleItemClick);
@@ -144,7 +144,7 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
     { label: "New Dashboard", action: handleCreateDashboard },
     { label: "New Folder", action: handleCreateSubFolder },
     { label: "Rename", action: () => setIsEditing(true) },
-    { label: "Delete", action: handleDelete },
+    { label: "Delete", action: handleDelete, variant: "danger" as const },
   ];
 
   const subFolders = folders.filter((f) => f.parent_id === folder.id);
@@ -172,8 +172,9 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
         ref={setDroppableRef}
         className={`${styles.folderItem} ${isOver ? styles.dragOver : ""} ${isPathToActive ? styles.activePath : ""}`} 
         style={{ paddingLeft: `${level * 12 + 4}px` }}
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles.chevron}>
+        <div className={styles.chevron} onClick={handleToggle}>
           {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </div>
         <FolderIcon size={14} className={styles.icon} />
@@ -189,12 +190,12 @@ const FolderListElement: React.FC<FolderListElementProps> = ({
             onClick={(e) => e.stopPropagation()}
           />
         ) : (
-          <span className={styles.folderName}>{folder.name}</span>
+          <span className={styles.folderName} onClick={handleToggle}>{folder.name}</span>
         )}
       </div>
 
       {isOpen && (
-        <div className={styles.children}>
+        <div className={styles.children} onClick={(e) => e.stopPropagation()}>
           {subFolders.map((sub) => (
             <FolderListElement 
               key={sub.id} 

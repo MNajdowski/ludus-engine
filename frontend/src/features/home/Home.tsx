@@ -3,16 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import styles from './Home.module.css';
 import { useProjects, useCreateProject, useUploadFile, useDeleteProject } from '../../api/hooks/domain';
 import { BASE_URL } from '../../api/client';
-import { Container, Grid, Stack } from '../ui/Layout/Layout';
-import { Heading, Text } from '../ui/Typography/Typography';
-import Card from '../ui/Card/Card';
-import Button from '../ui/Button/Button';
-import Input from '../ui/Input/Input';
-import FileInput from '../ui/FileInput/FileInput';
-import Fab from '../ui/Fab/Fab';
-import Dialog from '../ui/Dialog/Dialog';
-import IconButton from '../ui/IconButton/IconButton';
-import { LoadingState, ErrorState } from '../ui/Feedback/Feedback';
+import Header from '../../components/layout/Header/Header';
+import Footer from '../../components/layout/Footer/Footer';
+import { Container, Grid, Stack } from '../../components/ui/Layout/Layout';
+import { Heading, Text } from '../../components/ui/Typography/Typography';
+import Tile from '../../components/ui/Tile/Tile';
+import Button from '../../components/ui/Button/Button';
+import Input from '../../components/ui/Input/Input';
+import FileInput from '../../components/ui/FileInput/FileInput';
+import Dialog from '../../components/ui/Dialog/Dialog';
+import IconButton from '../../components/ui/IconButton/IconButton';
+import { LoadingState, ErrorState } from '../../components/ui/Feedback/Feedback';
 import { Plus, Layout, Trash2 } from 'lucide-react';
 
 const Home: React.FC = () => {
@@ -63,23 +64,18 @@ const Home: React.FC = () => {
 
     return (
         <div className={styles.homeContainer}>
-            <Container size="full">
-                <Stack gap={12} className={styles.header}>
-                    <Stack align="center" gap={2}>
-                        <Heading level={1}>Ludus Engine</Heading>
-                        <Text variant="muted">Select a project to continue your board game design journey.</Text>
-                    </Stack>
+            <Header />
+            <main className={styles.mainContent}>
+                <Container size="full">
+                    <Stack gap={12} className={styles.header}>
+                        <Stack align="center" gap={2}>
+                            <Heading level={1}>Ludus Engine</Heading>
+                            <Text variant="muted">Select a project to continue your board game design journey.</Text>
+                        </Stack>
 
-                    {loading ? (
-                        <LoadingState title="Fetching Projects" />
-                    ) : error ? (
-                        <ErrorState message={error} />
-                    ) : projects?.length === 0 ? (
-                        <Text variant="muted" center>No projects found. Create your first one!</Text>
-                    ) : (
                         <Grid minWidth={280} gap={32}>
-                            {projects?.map(project => (
-                                <Card 
+                            {!loading && !error && projects?.map(project => (
+                                <Tile 
                                     key={project.id}
                                     height={240}
                                     overlaid
@@ -107,19 +103,24 @@ const Home: React.FC = () => {
                                         <span className={styles.projectId}>{project.id.substring(0, 4).toUpperCase()}</span>
                                         <span className={styles.statusTag}>Active</span>
                                     </div>
-                                </Card>
+                                </Tile>
                             ))}
-                        </Grid>
-                    )}
-                </Stack>
-            </Container>
 
-            <Fab 
-                icon={<Plus size={24} />} 
-                position="topRight" 
-                onClick={() => setIsModalOpen(true)}
-                title="Create New Project"
-            />
+                            {/* The "Create New" Tile at the end */}
+                            <Tile 
+                                className={styles.addTile}
+                                height={240}
+                                onClick={() => setIsModalOpen(true)}
+                                title="Create New Project"
+                            >
+                                <Plus size={64} strokeWidth={1} />
+                            </Tile>
+                        </Grid>
+
+                        {loading && <LoadingState title="Fetching Projects" />}
+                        {error && <ErrorState message={error} />}
+                    </Stack>
+                </Container>
 
             {isModalOpen && (
                 <div className={styles.modalOverlay} onClick={() => setIsModalOpen(false)}>
@@ -170,6 +171,8 @@ const Home: React.FC = () => {
                 confirmLabel="Delete Project"
                 loading={isDeleting}
             />
+            </main>
+            <Footer />
         </div>
     );
 };

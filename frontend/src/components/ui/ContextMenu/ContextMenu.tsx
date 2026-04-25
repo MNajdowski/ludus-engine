@@ -5,6 +5,7 @@ import { Point } from "../../../types";
 interface ContextMenuOption {
   label: string;
   action: () => void;
+  variant?: "danger";
 }
 
 interface ContextMenuProps {
@@ -27,7 +28,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
       {options.map((option) => (
         <div
           key={option.label}
-          className={styles.menuItem}
+          className={`${styles.menuItem} ${option.variant === "danger" ? styles.danger : ""}`}
           onClick={(e) => {
             e.stopPropagation();
             option.action();
