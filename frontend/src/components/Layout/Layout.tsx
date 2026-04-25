@@ -1,5 +1,49 @@
 import React, { ReactNode } from 'react';
 import styles from './Layout.module.css';
+import Header from './Header/Header';
+import Footer from './Footer/Footer';
+import Dialog from '../Dialog/Dialog';
+import useUIStore from '../../store/useUI';
+
+interface LayoutProps {
+    children: ReactNode;
+}
+
+export const Layout: React.FC<LayoutProps> = ({ children }) => {
+    const { error, clearError, confirm, closeConfirm } = useUIStore();
+
+    return (
+        <div className={styles.appLayout}>
+            <Header />
+            <main className={styles.mainContent}>
+                {children}
+            </main>
+            <Footer />
+
+            <Dialog
+                isOpen={!!error}
+                onClose={clearError}
+                title={error?.title || "Error"}
+                message={error?.message || "An unexpected error occurred."}
+                type="danger"
+                confirmLabel="Close"
+            />
+
+            <Dialog
+                isOpen={!!confirm}
+                onClose={closeConfirm}
+                onConfirm={() => {
+                    confirm?.onConfirm();
+                    closeConfirm();
+                }}
+                title={confirm?.title || "Confirm"}
+                message={confirm?.message || ""}
+                type={confirm?.type || "confirm"}
+                confirmLabel={confirm?.confirmLabel || "Confirm"}
+            />
+        </div>
+    );
+};
 
 interface ContainerProps {
     children: ReactNode;

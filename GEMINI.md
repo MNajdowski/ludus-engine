@@ -13,9 +13,10 @@ We use a centralized design system defined in `frontend/src/index.css`. Always u
 
 ## 2. Universal UI Components
 
-Before building a new feature, check if a primitive exists in `frontend/src/features/ui/`.
+Before building a new feature, check if a primitive exists in `frontend/src/components/ui/`.
 
 ### Layout & Structure
+- **`<Layout />`**: Universal app shell containing Header, Footer, and global dialogs.
 - **`<Container />`**: Use for centered, max-width content areas.
 - **`<Stack />`**: The primary layout tool. Use `direction="vertical|horizontal"` and `gap={n}` for consistent spacing.
 - **`<Grid />`**: Use for responsive tile layouts (e.g., project dashboards).

@@ -1,6 +1,6 @@
 import React, { useRef, useState, DragEvent } from 'react';
 import styles from './FileInput.module.css';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 
 interface FileInputProps {
     onFileSelect: (file: File | null) => void;

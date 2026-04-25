@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./ContextMenu.module.css";
-import { Point } from "../../../types";
+import { Point } from "../../types";
 
 interface ContextMenuOption {
   label: string;

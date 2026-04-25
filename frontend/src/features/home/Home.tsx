@@ -3,17 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import styles from './Home.module.css';
 import { useProjects, useCreateProject, useUploadFile, useDeleteProject } from '../../api/hooks/domain';
 import { BASE_URL } from '../../api/client';
-import Header from '../../components/layout/Header/Header';
-import Footer from '../../components/layout/Footer/Footer';
-import { Container, Grid, Stack } from '../../components/ui/Layout/Layout';
-import { Heading, Text } from '../../components/ui/Typography/Typography';
-import Tile from '../../components/ui/Tile/Tile';
-import Button from '../../components/ui/Button/Button';
-import Input from '../../components/ui/Input/Input';
-import FileInput from '../../components/ui/FileInput/FileInput';
-import Dialog from '../../components/ui/Dialog/Dialog';
-import IconButton from '../../components/ui/IconButton/IconButton';
-import { LoadingState, ErrorState } from '../../components/ui/Feedback/Feedback';
+import { Container, Grid, Stack } from '../../components/Layout/Layout';
+import { Heading, Text } from '../../components/Typography/Typography';
+import Tile from '../../components/Tile/Tile';
+import Button from '../../components/Button/Button';
+import Input from '../../components/Input/Input';
+import FileInput from '../../components/FileInput/FileInput';
+import Dialog from '../../components/Dialog/Dialog';
+import IconButton from '../../components/IconButton/IconButton';
+import { LoadingState, ErrorState } from '../../components/Feedback/Feedback';
 import { Plus, Layout, Trash2 } from 'lucide-react';
 
 const Home: React.FC = () => {
@@ -64,7 +62,6 @@ const Home: React.FC = () => {
 
     return (
         <div className={styles.homeContainer}>
-            <Header />
             <main className={styles.mainContent}>
                 <Container size="full">
                     <Stack gap={12} className={styles.header}>
@@ -172,7 +169,6 @@ const Home: React.FC = () => {
                 loading={isDeleting}
             />
             </main>
-            <Footer />
         </div>
     );
 };
