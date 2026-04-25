@@ -8,6 +8,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 class ResourceType(str, Enum):
     DASHBOARD = "dashboard"
+    TABLE_SHEET = "table_sheet"
     CARD_TEMPLATE = "card_template"
     CARDS_SET = "cards_set"
     SETTINGS = "settings"
@@ -89,3 +90,50 @@ class FileCreate(SQLModel):
 class FileUpdate(SQLModel):
     name: Optional[str] = None
     folder_id: Optional[uuid.UUID] = None
+   
+   
+   
+### Table ###
+
+class TableCell(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    column_id: uuid.UUID = Field(
+        default=None, 
+        sa_column=Column(UUID, ForeignKey("TableColumn.id", ondelete="CASCADE"))
+    )
+    row_id: uuid.UUID = Field(
+        default=None, 
+        sa_column=Column(UUID, ForeignKey("TableRow.id", ondelete="CASCADE"))
+    )
+    value: str
+ 
+class TableColumn(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_id: int
+    field: str
+    text: str
+    parent_id: Optional[uuid.UUID] = Field(
+        default=None, 
+        sa_column=Column(UUID, ForeignKey("TableColumn.id", ondelete="CASCADE"))
+    )
+
+    parent: Optional["Column"] = Relationship(
+        back_populates="sub_columns",
+        sa_relationship_kwargs={"remote_side": "TableColumn.id"}
+    )
+    sub_columns: List["Column"] = Relationship(
+        back_populates="parent",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+
+class TableRow(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_id: int
+    cells: List[TableCell]
+    
+class Table(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_id: int
+    name: str
+    origin: Point
+    columns: List["Column"]

@@ -1,6 +1,7 @@
 import React from "react";
 import { ResourceType } from "../../types";
 import DashboardTab from "../editor/Dashboard/DashboardTab";
+import TableSheet from "../editor/TableSheet/TableSheet";
 
 export interface TabComponentProps {
   entityId: string;
@@ -12,6 +13,7 @@ const SettingsEditor: React.FC<TabComponentProps> = () => <div>Settings Editor</
 
 export const TAB_REGISTRY: Record<ResourceType, React.FC<TabComponentProps>> = {
   dashboard: DashboardTab as React.FC<TabComponentProps>,
+  table_sheet: TableSheet as React.FC<TabComponentProps>,
   card_template: CardTemplateEditor,
   cards_set: CardsSetEditor,
   settings: SettingsEditor,

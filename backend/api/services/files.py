@@ -8,8 +8,7 @@ class FileService:
     def create_file(session: Session, file_data: FileCreate) -> File:
         # Convert to model and ensure enum values are strings
         new_file = File.model_validate(file_data)
-        if hasattr(new_file.resource_type, "value"):
-            new_file.resource_type = new_file.resource_type.value
+        new_file.resource_type = new_file.resource_type
 
         session.add(new_file)
         session.commit()
@@ -21,7 +20,7 @@ class FileService:
     @staticmethod
     def get_all_files(session: Session) -> List[File]:
         statement = select(File)
-        return session.exec(statement).all()
+        return list(session.exec(statement).all())
 
     @staticmethod
     def get_file(session: Session, file_id: uuid.UUID) -> Optional[File]:

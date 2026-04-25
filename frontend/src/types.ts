@@ -1,4 +1,4 @@
-export type ResourceType = "dashboard" | "card_template" | "cards_set" | "settings";
+export type ResourceType = "dashboard" | "table_sheet" | "card_template" | "cards_set" | "settings";
 
 export interface Point {
   x: number;
