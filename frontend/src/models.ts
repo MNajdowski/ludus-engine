@@ -21,6 +21,7 @@ export interface Folder {
 
 export interface File extends OpenableResource {
   folder_id: string;
+  ui_metadata: Record<string, any>;
 }
 
 export interface Tab {
@@ -45,6 +46,7 @@ export interface TableColumn {
   text: string;
   type: string;
   target_table_id: string | null;
+  target_column_id: string | null;
   width: number;
   ui_metadata: Record<string, any>;
   is_deleted: boolean;
@@ -73,7 +75,7 @@ export interface TableFullData {
 export type TableAction = 
   | { type: 'UPDATE_TABLE', tableId: string, oldData: Partial<Table>, newData: Partial<Table> }
   | { type: 'UPDATE_CELL', rowId: string, columnField: string, oldValue: any, newValue: any }
-  | { type: 'BULK_UPDATE_ROWS', tableId: string, updates: { id: string, data: Record<string, any>, oldData: Record<string, any> }[] }
+  | { type: 'BULK_UPDATE_ROWS', tableId: string, updates: { id: string, data?: Record<string, any>, oldData?: Record<string, any>, order_id?: number, oldOrder?: number }[] }
   | { type: 'UPDATE_COLUMN', columnId: string, oldData: Partial<TableColumn>, newData: Partial<TableColumn> }
   | { type: 'UPDATE_ROW', rowId: string, oldData: Partial<TableRow>, newData: Partial<TableRow> }
   | { type: 'REORDER_ROWS', tableId: string, oldRows: TableRow[], newRows: TableRow[] }

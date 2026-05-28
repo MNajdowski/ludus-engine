@@ -1,0 +1,125 @@
+.modalContent {
+    min-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.sectionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: var(--space-2);
+}
+
+.sectionTitle {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.columnsEditor {
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: var(--space-2);
+    min-height: 200px;
+}
+
+.columnItemContainer {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    margin-bottom: 2px;
+}
+
+.columnItemHeader {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+}
+
+.dragHandle {
+    cursor: grab;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+}
+
+.dragHandle:active {
+    cursor: grabbing;
+}
+
+.expandBtn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.expandBtn:hover {
+    background-color: var(--neutral-800);
+}
+
+.columnNameInput {
+    flex: 1;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-main);
+    font-size: var(--text-sm);
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.columnNameInput:focus {
+    border-color: var(--accent);
+    background-color: var(--neutral-900);
+}
+
+.columnTypeSelect {
+    background-color: var(--neutral-900);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    font-size: var(--text-xs);
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.itemActions {
+    display: flex;
+    gap: 2px;
+}
+
+.relationSettings {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.relationSelect {
+    background-color: var(--neutral-900);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    font-size: var(--text-xs);
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    max-width: 120px;
+}
+
+.childrenContainer {
+    padding-left: var(--space-6);
+    padding-bottom: var(--space-1);
+    border-left: 2px solid var(--neutral-800);
+    margin-left: 14px;
+}

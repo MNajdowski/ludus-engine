@@ -8,15 +8,21 @@ export interface UseGetResult<T> {
   refetch: () => void;
 }
 
-export const useGet = <T>(url: string): UseGetResult<T> => {
+export const useGet = <T>(url: string | null): UseGetResult<T> => {
   const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(url !== null && url !== "");
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   const refetch = () => setTick((t) => t + 1);
 
   useEffect(() => {
+    if (!url) {
+        setLoading(false);
+        setData(null);
+        return;
+    }
+
     let isMounted = true;
     setLoading(true);
 

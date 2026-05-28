@@ -75,6 +75,7 @@ class File(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     name: str
     resource_type: str = Field(sa_column=Column(String, nullable=False))
+    ui_metadata: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
 
     folder_id: uuid.UUID = Field(
         sa_column=Column(UUID, ForeignKey("folder.id", ondelete="CASCADE"), nullable=False)
@@ -90,6 +91,7 @@ class FileCreate(SQLModel):
 class FileUpdate(SQLModel):
     name: Optional[str] = None
     folder_id: Optional[uuid.UUID] = None
+    ui_metadata: Optional[Dict[str, Any]] = None
    
    
    
@@ -111,6 +113,10 @@ class TableColumn(SQLModel, table=True):
     target_table_id: Optional[uuid.UUID] = Field(
         default=None, 
         sa_column=Column(UUID, ForeignKey("table.id", ondelete="SET NULL"))
+    )
+    target_column_id: Optional[uuid.UUID] = Field(
+        default=None,
+        sa_column=Column(UUID, ForeignKey("tablecolumn.id", ondelete="SET NULL"))
     )
     width: int = Field(default=100)
     ui_metadata: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
@@ -175,12 +181,21 @@ class Table(SQLModel, table=True):
 
 # --- Table Request/Response Schemas ---
 
+class ColumnDefinition(SQLModel):
+    id: Optional[uuid.UUID] = None
+    text: str
+    type: str = "string"
+    width: int = 100
+    target_table_id: Optional[uuid.UUID] = None
+    target_column_id: Optional[uuid.UUID] = None
+    children: List["ColumnDefinition"] = []
+
 class TableCreate(SQLModel):
     name: str
     file_id: uuid.UUID
     origin_x: float
     origin_y: float
-    column_count: int
+    columns: List[ColumnDefinition] = []
     order_id: int = 0
 
 class TableUpdate(SQLModel):
@@ -189,12 +204,14 @@ class TableUpdate(SQLModel):
     origin: Optional[Dict[str, float]] = None
     ui_metadata: Optional[Dict[str, Any]] = None
     is_deleted: Optional[bool] = None
+    columns: Optional[List[ColumnDefinition]] = None
 
 class TableColumnUpdate(SQLModel):
     text: Optional[str] = None
     field: Optional[str] = None
     type: Optional[str] = None
     target_table_id: Optional[uuid.UUID] = None
+    target_column_id: Optional[uuid.UUID] = None
     width: Optional[int] = None
     ui_metadata: Optional[Dict[str, Any]] = None
     is_deleted: Optional[bool] = None
@@ -212,7 +229,8 @@ class TableRowCreate(SQLModel):
 
 class TableRowBulkUpdate(SQLModel):
     id: uuid.UUID
-    data: Dict[str, Any]
+    data: Optional[Dict[str, Any]] = None
+    order_id: Optional[int] = None
 
 class TableFullData(SQLModel):
     table: Table

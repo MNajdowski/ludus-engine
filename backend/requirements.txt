@@ -6,3 +6,6 @@ sqlmodel==0.0.38
 python-multipart
 pytest==8.1.1
 httpx<0.28.0
+ruff==0.3.4
+mypy==1.9.0
+pytest-cov==4.1.0

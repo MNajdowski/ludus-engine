@@ -1,115 +1,230 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import ReactFlow, { 
+  Background, 
+  Controls, 
+  useNodesState, 
+  Node,
+  XYPosition,
+  Viewport
+} from "reactflow";
+import "reactflow/dist/style.css";
+
 import DynamicTable from "../../../components/DynamicTable/DynamicTable";
 import useProjectStore from "../../../store/useProject";
-import { useTables, useCreateTable } from "../../../api/hooks/domain";
+import { useTables, useCreateTable, useUpdateTable, useUpdateFile, ColumnDefinition } from "../../../api/hooks/domain";
 import styles from "./TableSheet.module.css";
-import Modal from "../../../components/Modal/Modal";
-import { Stack } from "../../../components/Layout/Layout";
-import Input from "../../../components/Input/Input";
-import Button from "../../../components/Button/Button";
+import TableDefinitionModal from "./TableDefinitionModal";
 
 interface TableSheetProps {
   entityId: string;
 }
 
+const TableNode = ({ data }: { data: { tableId: string, onEdit: (id: string) => void } }) => {
+  return (
+    <div style={{ cursor: 'default' }}>
+      <DynamicTable tableId={data.tableId} onEditSchema={() => data.onEdit(data.tableId)} />
+    </div>
+  );
+};
+
+const nodeTypes = {
+  table: TableNode,
+};
+
 const TableSheet: React.FC<TableSheetProps> = ({ entityId }) => {
-  const { 
-    tables, 
-    setTableData, 
+  const {
+    files,
+    tables,
+    columns,
+    setTableData,
     addTable,
-    openContextMenu, 
+    executeAction,
+    openContextMenu,
     closeContextMenu,
     undo,
-    redo
+    redo,
+    updateFile
   } = useProjectStore();
-  
+
+  const file = useMemo(() => files.find(f => f.id === entityId), [files, entityId]);
   const { data: remoteTables, loading } = useTables(entityId);
   const { post: createTableApi } = useCreateTable();
+  const { patch: patchTableApi } = useUpdateTable();
+  const { patch: patchFileApi } = useUpdateFile();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newTableName, setNewTableName] = useState("New Table");
-  const [colCount, setColCount] = useState(3);
+  const [modalState, setModalState] = useState<{ isOpen: boolean, mode: "create" | "edit", tableId?: string }>({ 
+    isOpen: false, 
+    mode: "create" 
+  });
+
+  // Filter tables for this sheet
+  const sheetTables = useMemo(() => 
+    tables.filter(t => t.file_id === entityId && !t.is_deleted),
+    [tables, entityId]
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
 
   // Sync with store
   useEffect(() => {
     if (remoteTables) {
-      remoteTables.forEach(t => setTableData(t.table.id, t));
+      remoteTables.forEach((t) => setTableData(t.table.id, t));
     }
   }, [remoteTables, setTableData]);
+
+  const handleEditTable = useCallback((id: string) => {
+    setModalState({ isOpen: true, mode: "edit", tableId: id });
+  }, []);
+
+  // Sync sheetTables to nodes
+  useEffect(() => {
+    setNodes((nds) => {
+      const nodeMap = new Map(nds.map(n => [n.id, n]));
+      
+      return sheetTables.map(table => {
+        const existingNode = nodeMap.get(table.id);
+        if (existingNode) {
+          return {
+            ...existingNode,
+            position: { x: table.origin.x, y: table.origin.y },
+            data: { tableId: table.id, onEdit: handleEditTable }
+          };
+        }
+        return {
+          id: table.id,
+          type: "table",
+          position: { x: table.origin.x, y: table.origin.y },
+          data: { tableId: table.id, onEdit: handleEditTable },
+          dragHandle: '[class*="tableHeader"]', 
+        };
+      });
+    });
+  }, [sheetTables, setNodes, handleEditTable]);
 
   // Keyboard shortcuts for Undo/Redo
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+      if ((e.ctrlKey || e.metaKey) && e.key === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "y") {
         e.preventDefault();
         redo();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [undo, redo]);
 
-  const handleContextMenu = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    openContextMenu(e.clientX, e.clientY, [
-      { label: "New Table", action: () => setIsModalOpen(true) }
-    ]);
-  }, [openContextMenu]);
+  const onNodeDragStop = useCallback((_: any, node: Node) => {
+    const table = tables.find(t => t.id === node.id);
+    if (!table) return;
 
-  const handleCreateTable = async () => {
+    const oldPos = table.origin;
+    const newPos = node.position;
+
+    if (Math.abs(oldPos.x - newPos.x) < 1 && Math.abs(oldPos.y - newPos.y) < 1) return;
+
+    executeAction({
+      type: 'UPDATE_TABLE',
+      tableId: table.id,
+      oldData: { origin: { ...oldPos } },
+      newData: { origin: { ...newPos } }
+    });
+
+    patchTableApi(table.id, { origin: newPos });
+  }, [tables, executeAction, patchTableApi]);
+
+  const onMoveEnd = useCallback((_: any, viewport: Viewport) => {
+    if (!file) return;
+    const newUiMetadata = { ...file.ui_metadata, viewport };
+    updateFile({ ...file, ui_metadata: newUiMetadata });
+    patchFileApi(file.id, { ui_metadata: newUiMetadata });
+  }, [file, updateFile, patchFileApi]);
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      openContextMenu(e.clientX, e.clientY, [
+        { label: "New Table", action: () => setModalState({ isOpen: true, mode: "create" }) },
+      ]);
+    },
+    [openContextMenu],
+  );
+
+  const handleCreateTable = async (name: string, columns: ColumnDefinition[]) => {
     const newTableData = await createTableApi({
-      name: newTableName,
+      name,
       file_id: entityId,
       origin_x: 0,
       origin_y: 0,
-      column_count: colCount
+      columns: columns,
     });
-    
+
     if (newTableData) {
       addTable(newTableData.table, newTableData.columns, newTableData.rows);
-      setIsModalOpen(false);
+      setModalState({ isOpen: false, mode: "create" });
+    }
+  };
+
+  const handleUpdateTableDefinition = async (name: string, newCols: ColumnDefinition[]) => {
+    if (!modalState.tableId) return;
+    
+    const updatedTable = await patchTableApi(modalState.tableId, { 
+      name, 
+      columns: newCols 
+    });
+
+    if (updatedTable) {
+        // Surgically refetch table data
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/tables/${modalState.tableId}/data`);
+        const freshData = await response.json();
+        if (freshData) {
+            setTableData(modalState.tableId, freshData);
+        }
+        setModalState({ isOpen: false, mode: "create" });
     }
   };
 
   if (loading) return <div className={styles.container}>Loading tables...</div>;
 
+  const initialViewport = file?.ui_metadata?.viewport;
+
   return (
     <div 
-        className={styles.container} 
-        onContextMenu={handleContextMenu}
-        onClick={closeContextMenu}
+      className={styles.container} 
+      onContextMenu={handleContextMenu} 
+      onClick={closeContextMenu}
     >
-        {tables.filter(t => t.file_id === entityId && !t.is_deleted).map((table) => (
-            <DynamicTable key={table.id} tableId={table.id} />
-        ))}
+      <ReactFlow
+        nodes={nodes}
+        onNodesChange={onNodesChange}
+        onNodeDragStop={onNodeDragStop}
+        onMoveEnd={onMoveEnd}
+        defaultViewport={initialViewport}
+        nodeTypes={nodeTypes}
+        deleteKeyCode={null}
+        minZoom={0.1}
+      >
+        <Background />
+        <Controls />
+      </ReactFlow>
 
-        {isModalOpen && (
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create New Table">
-                <Stack gap={4}>
-                    <Input 
-                        label="Table Name" 
-                        value={newTableName} 
-                        onChange={e => setNewTableName(e.target.value)} 
-                    />
-                    <Input 
-                        label="Columns" 
-                        type="number" 
-                        value={colCount.toString()} 
-                        onChange={e => setColCount(parseInt(e.target.value))} 
-                    />
-                    <Stack direction="horizontal" justify="end" gap={2}>
-                        <Button variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                        <Button onClick={handleCreateTable}>Create</Button>
-                    </Stack>
-                </Stack>
-            </Modal>
-        )}
+      {modalState.isOpen && (
+        <TableDefinitionModal 
+            isOpen={modalState.isOpen}
+            mode={modalState.mode}
+            initialData={modalState.tableId ? {
+                table: tables.find(t => t.id === modalState.tableId)!,
+                columns: columns.filter(c => c.table_id === modalState.tableId)
+            } : undefined}
+            onClose={() => setModalState({ isOpen: false, mode: "create" })}
+            onSave={modalState.mode === "create" ? handleCreateTable : handleUpdateTableDefinition}
+        />
+      )}
     </div>
   );
 };

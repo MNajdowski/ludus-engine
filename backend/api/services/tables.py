@@ -17,17 +17,46 @@ class TableService:
         session.commit()
         session.refresh(new_table)
 
-        # 2. Create Generic Columns
-        for i in range(table_data.column_count):
-            column = TableColumn(
+        # 2. Recursively Create Columns
+        def create_columns_recursive(cols: List[Any], parent_id: Optional[uuid.UUID] = None):
+            for i, col_def in enumerate(cols):
+                # Generate a safe field name if not provided (though definitions don't have them yet)
+                # We'll use a simple slugify-like approach or just generic field names
+                safe_text = col_def.text.lower().replace(" ", "_")
+                field_name = f"{safe_text}_{str(uuid.uuid4())[:4]}"
+                
+                db_col = TableColumn(
+                    table_id=new_table.id,
+                    parent_id=parent_id,
+                    order_id=i,
+                    field=field_name,
+                    text=col_def.text,
+                    type=col_def.type,
+                    width=col_def.width,
+                    target_table_id=col_def.target_table_id,
+                    target_column_id=col_def.target_column_id
+                )
+                session.add(db_col)
+                session.commit()
+                session.refresh(db_col)
+                
+                if col_def.children:
+                    create_columns_recursive(col_def.children, db_col.id)
+
+        if table_data.columns:
+            create_columns_recursive(table_data.columns)
+        else:
+            # Fallback to a single generic column if none provided
+            generic_col = TableColumn(
                 table_id=new_table.id,
-                order_id=i,
-                field=f"column_{i}",
-                text=f"Column {i+1}",
+                order_id=0,
+                field="column_0",
+                text="Column 1",
                 type="string",
                 width=100
             )
-            session.add(column)
+            session.add(generic_col)
+            session.commit()
         
         # 3. Create One Empty Row
         row = TableRow(
@@ -72,6 +101,67 @@ class TableService:
             return None
         
         update_data = table_update.model_dump(exclude_none=True)
+        
+        # Handle columns synchronization if provided
+        if "columns" in update_data:
+            new_columns_def = update_data.pop("columns")
+            
+            # 1. Get all current columns
+            existing_cols = session.exec(select(TableColumn).where(col(TableColumn.table_id) == table_id)).all()
+            existing_ids = {c.id for c in existing_cols}
+            
+            # 2. Track which IDs are still in the new definition
+            kept_ids = set()
+            
+            def sync_columns_recursive(cols_def: List[Dict[str, Any]], parent_id: Optional[uuid.UUID] = None):
+                for i, col_def in enumerate(cols_def):
+                    col_id = col_def.get("id")
+                    
+                    if col_id and col_id in existing_ids:
+                        # Update existing column
+                        db_col = session.get(TableColumn, col_id)
+                        db_col.text = col_def["text"]
+                        db_col.type = col_def["type"]
+                        db_col.width = col_def["width"]
+                        db_col.target_table_id = col_def.get("target_table_id")
+                        db_col.target_column_id = col_def.get("target_column_id")
+                        db_col.order_id = i
+                        db_col.parent_id = parent_id
+                        session.add(db_col)
+                        kept_ids.add(col_id)
+                    else:
+                        # Create new column
+                        safe_text = col_def["text"].lower().replace(" ", "_")
+                        field_name = f"{safe_text}_{str(uuid.uuid4())[:4]}"
+                        db_col = TableColumn(
+                            table_id=table_id,
+                            parent_id=parent_id,
+                            order_id=i,
+                            field=field_name,
+                            text=col_def["text"],
+                            type=col_def["type"],
+                            width=col_def["width"],
+                            target_table_id=col_def.get("target_table_id"),
+                            target_column_id=col_def.get("target_column_id")
+                        )
+                        session.add(db_col)
+                        session.commit()
+                        session.refresh(db_col)
+                        # We don't need to add to kept_ids as it wasn't in existing_ids
+                    
+                    if col_def.get("children"):
+                        sync_columns_recursive(col_def["children"], db_col.id)
+
+            sync_columns_recursive(new_columns_def)
+            
+            # 3. Hard delete columns that were removed from the definition
+            removed_ids = existing_ids - kept_ids
+            for rid in removed_ids:
+                col_to_del = session.get(TableColumn, rid)
+                if col_to_del:
+                    session.delete(col_to_del)
+
+        # Handle remaining table updates (name, etc)
         for key, value in update_data.items():
             setattr(db_table, key, value)
             
@@ -112,10 +202,16 @@ class TableService:
         for update in updates:
             db_row = session.get(TableRow, update.id)
             if db_row and db_row.table_id == table_id:
-                # Merge JSON data
-                current_data = dict(db_row.data) if db_row.data else {}
-                current_data.update(update.data)
-                db_row.data = current_data
+                # Update order_id if provided
+                if update.order_id is not None:
+                    db_row.order_id = update.order_id
+                
+                # Merge JSON data if provided
+                if update.data is not None:
+                    current_data = dict(db_row.data) if db_row.data else {}
+                    current_data.update(update.data)
+                    db_row.data = current_data
+                
                 session.add(db_row)
         
         session.commit()
@@ -179,3 +275,13 @@ class TableService:
         session.delete(row)
         session.commit()
         return True
+
+    @staticmethod
+    def search_rows(session: Session, table_id: uuid.UUID, q: str) -> List[TableRow]:
+        from sqlalchemy import cast, String
+        stmt = select(TableRow).where(
+            col(TableRow.table_id) == table_id,
+            col(TableRow.is_deleted) == False,
+            cast(TableRow.data, String).ilike(f"%{q}%")
+        ).limit(20)
+        return list(session.exec(stmt).all())

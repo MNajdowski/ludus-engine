@@ -41,6 +41,14 @@ def get_table_data(table_id: uuid.UUID, session: Session = Depends(get_session))
         raise HTTPException(status_code=404, detail="Table not found")
     return data
 
+@router.get("/tables/{table_id}/rows/search", response_model=List[TableRow])
+def search_rows(
+    table_id: uuid.UUID, 
+    q: str = Query(...), 
+    session: Session = Depends(get_session)
+):
+    return TableService.search_rows(session, table_id, q)
+
 @router.patch("/tables/{table_id}/rows/bulk")
 def bulk_update_rows(
     table_id: uuid.UUID, 

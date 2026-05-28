@@ -1,4 +1,4 @@
-import { File, Folder, Project, Table, TableFullData, TableColumn, TableRow } from "../../models";
+import { File, Folder, Project, Table, TableFullData, TableColumn, TableRow, TableRowCreate } from "../../models";
 import { ResourceType } from "../../types";
 import { useGet } from "./useGet";
 import { usePost, useDelete, usePatch, useUpload } from "./useMutation";
@@ -24,13 +24,30 @@ export const useDeleteFile = () => useDelete("/files");
 
 export const useTables = (sheetId: string) => useGet<TableFullData[]>(`/tables?sheet_id=${sheetId}`);
 export const useTableData = (tableId: string) => useGet<TableFullData>(`/tables/${tableId}/data`);
-export const useCreateTable = () => usePost<{ name: string, file_id: string, origin_x: number, origin_y: number, column_count: number }, TableFullData>("/tables");
+export interface ColumnDefinition {
+    id?: string;
+    text: string;
+    type: string;
+    width: number;
+    target_table_id?: string | null;
+    target_column_id?: string | null;
+    children?: ColumnDefinition[];
+}
+
+export const useCreateTable = () => usePost<{ 
+    name: string, 
+    file_id: string, 
+    origin_x: number, 
+    origin_y: number, 
+    columns: ColumnDefinition[] 
+}, TableFullData>("/tables");
 export const useUpdateTable = () => usePatch<any, Table>("/tables");
 export const useDeleteTable = () => useDelete("/tables");
-export const useBulkUpdateRows = (tableId: string) => usePatch<{ id: string, data: Record<string, any> }[], { message: string }>(`/tables/${tableId}/rows/bulk`);
+export const useBulkUpdateRows = (tableId: string) => usePatch<{ id: string, data?: Record<string, any>, order_id?: number }[], { message: string }>(`/tables/${tableId}/rows/bulk`);
 export const useUpdateColumn = () => usePatch<any, TableColumn>("/columns");
 export const useUpdateRow = () => usePatch<any, TableRow>("/rows");
 export const useCreateRow = () => usePost<TableRowCreate, TableRow>("/rows");
 export const useDeleteRow = () => useDelete("/rows");
 export const useDeleteColumn = () => useDelete("/columns");
-export const useGetRow = (rowId: string) => useGet<TableRow>(`/rows/${rowId}`);
+export const useGetRow = (rowId: string | null) => useGet<TableRow>(rowId ? `/rows/${rowId}` : null);
+export const useSearchRows = (tableId: string, q: string) => useGet<TableRow[]>(q ? `/tables/${tableId}/rows/search?q=${q}` : null);
